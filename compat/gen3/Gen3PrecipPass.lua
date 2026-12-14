@@ -7,6 +7,22 @@ local scratchWeather, focus, defaultEye = {}, {0,0,0}, {0,32,0}
 local frame, cachedSerial, cachedMap, cachedOutdoor, cachedId, cachedCin, cachedWP, cachedHostLib
 local stats = {frames=0, profiles=0, updates=0, draws=0}
 Pass.stats = stats
+local observedHostLib, observedExports
+
+local function drawnMapId(map)
+  if map then return map.gen3Id or map.id end
+  if Atmos._hostId ~= 'FRLG_VOXEL' then return nil end
+  if observedHostLib ~= Atmos._hostLib or not observedExports then
+    local host = V.mod.find('FRLG_VOXEL')
+    local exports = host and host.exports
+    observedExports = exports and exports.lib == Atmos._hostLib and exports or nil
+    observedHostLib = Atmos._hostLib
+  end
+  -- FireRed's stereo late pass has no legacy VoxelScene map. The root
+  -- exposed by its renderer belongs to this eye, including on a warp.
+  local world = observedExports and observedExports.vrHost and observedExports.vrHost.world
+  return world and world.rootId and world.rootId()
+end
 
 local function syncNight()
   local TOD = V.require('TimeOfDay')
@@ -97,7 +113,7 @@ function Pass.draw(Voxel3D, cin, map, outdoor)
   if changedSurface then
     if Atmos._precipSurfaceMap and WP.invalidate then WP.invalidate() end
     local shapeAPI = Atmos._hostLib.require('TileShape')
-    Atmos._precipSurface = V.require('QuestRainSurface').sampler(map, shapeAPI)
+    Atmos._precipSurface, Atmos._rainHeightLimit = V.require('QuestRainSurface').sampler(map, shapeAPI)
     Atmos._precipSurfaceMap = map
     -- A map transition can occur without a new update serial. Re-seed that
     -- map's sim immediately instead of drawing the just-invalidated pool.
@@ -108,12 +124,18 @@ function Pass.draw(Voxel3D, cin, map, outdoor)
     local eye = Voxel3D.eye or Voxel3D.player or defaultEye
     focus[1], focus[2], focus[3] = eye[1], 0, eye[3]
     local dt = Atmos._lastPrecipSerial == serial and not changedWP and not changedSurface and 0 or (Atmos._updateDelta or 0)
-    WP.update(dt, focus, frame.weather)
+    local limit = frame.weather.rainIntensity and frame.weather.rainIntensity > 0 and Atmos._rainHeightLimit
+    local upper, x0, z0, x1, z1
+    if limit then upper, x0, z0, x1, z1 = limit(Atmos._precipSurface) end
+    WP.update(dt, focus, frame.weather, upper, x0, z0, x1, z1)
     Atmos._lastPrecipSerial = serial
     stats.updates = stats.updates + 1
   end
   WP.draw(Voxel3D, frame)
   stats.draws = stats.draws + 1
   Atmos._lastQuestFrame = id
+  local ok, mapId = pcall(drawnMapId, map)
+  Pass.lastDrawMapId = ok and mapId or nil
+  Pass.lastDrawSerial = serial
 end
 return Pass

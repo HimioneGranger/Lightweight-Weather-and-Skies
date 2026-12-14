@@ -129,7 +129,6 @@ local EVE_START, EVE_END = 17.0, 20.0
 
 --- Global star visibility 0..1 from DAY / EVE / NITE / MORN only.
 function NightSky.computeNightVisibility()
-  if type(V._rseNightVisibility) == "function" then return V._rseNightVisibility() end
   local TOD = NightSky._TOD
   if not TOD then
     pcall(function()
@@ -219,6 +218,8 @@ function NightSky.twinkleAlpha(s, time)
   if m > 1.25 then m = 1.25 end
   return m
 end
+
+local catalogFade, catalogTwinkle = NightSky.starFade, NightSky.twinkleAlpha
 
 --- Building-proximity density: ~50% of stars (spatially balanced) fade out
 --- near buildings. BuildingLight.factor is 0 near / 1 far — multiplies alpha
@@ -500,7 +501,21 @@ local function pushQuad(verts, n, cx, cy, cz, half, axisR, axisU, r, g, b, a)
   return n
 end
 
-if V.mod and V.mod.generation == 3 then local path = 'compat/gen3/Gen3NightStars.lua'; local builder = assert((loadstring or load)(assert(V.mod:read(path)), '@weather/' .. path))(V); pushQuad, skyTangentAxes = builder.pushQuad, builder.tangentAxes end -- Gen 3 full per-eye build, lower-allocation helpers
+local indexedStars
+if V.mod and V.mod.generation == 3 then
+  local path = 'compat/gen3/Gen3NightStars.lua'
+  local builder = assert((loadstring or load)(assert(V.mod:read(path)), '@weather/' .. path))(V)
+  pushQuad, skyTangentAxes = builder.pushQuad, builder.tangentAxes
+  if V.questLitePrivate then indexedStars = builder end
+end
+local staticStars
+local outlineBuilder = Constellations and Constellations.appendWorld
+if indexedStars then
+  local path = "compat/gen3/Gen3StaticStars.lua"
+  staticStars = assert((loadstring or load)(assert(V.mod:read(path)), "@"..path))(STAR_SHADER)
+end
+local catalogPair = indexedStars and indexedStars.stereoCatalog()
+local pushWorldQuad = indexedStars and indexedStars.pushIndexedQuad or pushQuad
 local function celestialLod()
   local lod = { starStep = 1, maxPlanets = 5, twinkle = true, meteors = true }
   pcall(function()
@@ -712,6 +727,19 @@ function NightSky.drawWorld(Voxel3D, time)
     if okB and BL and type(BL.factor) == "number" then blFactor = BL.factor end
     if blFactor < 0 then blFactor = 0 elseif blFactor > 1 then blFactor = 1 end
   end
+  -- Upload the immutable sphere once in both tiers. Only meteor tails
+  -- need transient vertices. Custom catalogs and unsupported devices retain
+  -- the original dynamic path, including Lite's reuse policy.
+  local fixedDraw=false
+  if staticStars and Voxel3D.stableStarBillboards and not NightSky.DEBUG
+      and NightSky.starFade==catalogFade and NightSky.twinkleAlpha==catalogTwinkle
+      and (not Constellations or (Constellations.appendWorld==outlineBuilder and Constellations.STARS)) then
+    local nPlan=math.min(#PLANETS,lod.maxPlanets or #PLANETS)
+    fixedDraw=staticStars(STARS,Voxel3D,t,step,radius,desktopSize,radius/SKY_RADIUS*.75,
+      packetStarHalf(0,radius,Voxel3D),desktopBrightness,blFactor,vaultAng,lod.twinkle,horizonFadeFn,
+      PLANETS,nPlan,catalogFade(nil,nightVis),scale,Constellations and Constellations.STARS,
+      nightVis>=.05 and NightSky.constellationsEnabled(),axisR,axisU)
+  end
   -- LITE weather tier (exports.setQuestWeatherTier("lite")) - an explicit look tier,
   -- "frames first": the star/planet vertex list is built once per frame and the second
   -- eye reuses it (no rebuild, no mesh:setVertices upload). The usual rule (see
@@ -729,7 +757,7 @@ function NightSky.drawWorld(Voxel3D, time)
   do
     local ex = V.mod and V.mod.exports
     local pf = type(ex) == "table" and ex.questPerf or nil
-    lite = type(pf) == "table" and pf.tier == "lite"
+    lite = not fixedDraw and type(pf) == "table" and pf.tier == "lite"
     if lite then litePf = pf end
   end
   local lc = NightSky._liteStars
@@ -765,41 +793,65 @@ function NightSky.drawWorld(Voxel3D, time)
   elseif lc then
     lc.valid = false
   end
+  local eyeVP = Voxel3D.vp
+  local prefix, pairFrame
+  if catalogPair and not fixedDraw then
+    if not lite and Voxel3D.stableStarBillboards and NightSky.starFade == catalogFade
+        and NightSky.twinkleAlpha == catalogTwinkle then
+      pairFrame = Voxel3D.questSkyFrame
+    end
+    prefix = catalogPair:beginEye(pairFrame, mesh, Voxel3D, t, nightVis, step, radius, scale,
+      vaultAng, desktopSize, desktopBrightness, blFactor, lod, horizonFadeFn, NightSky.DEBUG)
+    if prefix then
+      eyeVP = catalogPair:translatedMatrix(eyeVP, e)
+      e = catalogPair.origin
+      n = prefix
+    end
+  end
   if not reuse then
+  if not prefix and not fixedDraw then
+  local fixedCatalog = indexedStars and Voxel3D.stableStarBillboards
+    and NightSky.starFade == catalogFade and NightSky.twinkleAlpha == catalogTwinkle
+  local repeated = fixedCatalog and indexedStars.repeatedProjection(
+    vaultAng, radius, desktopSize, Voxel3D.fov, Voxel3D.viewportHeight)
+  local commonFade = fixedCatalog and catalogFade(nil, nightVis)
+
   for i = 1, #STARS, step do
     local s = STARS[i]
-    local fade = NightSky.starFade(s, nightVis)
+    local fade = commonFade or NightSky.starFade(s, nightVis)
     local dens = (s and s.hideNearBuilding) and blFactor or 1
     if fade > 0.01 and dens > 0.02 then
-      local sdx, sdy, sdz = rotateY(s.dx, s.dy, s.dz, vaultAng)
+      local p = repeated and indexedStars.shapeFor(i, s, vaultAng, radius, desktopSize, Voxel3D, rotateY, packetStarHalf)
+      local sdx, sdy, sdz
+      if not p then sdx, sdy, sdz = rotateY(s.dx, s.dy, s.dz, vaultAng) end
       -- Horizon fade for stars near/below horizon
       local hf = 1
       if horizonFadeFn then
-        local okH, hv = pcall(horizonFadeFn, sdy)
+        local okH, hv = pcall(horizonFadeFn, sdy or s.dy)
         if okH and hv ~= nil then hf = hv end
       end
       if hf >= 0.02 then
-        local cx = e[1] + sdx * radius
-        local cy = e[2] + sdy * radius
-        local cz = e[3] + sdz * radius
+        local cx, cy, cz
+        if not p then cx, cy, cz = e[1] + sdx * radius, e[2] + sdy * radius, e[3] + sdz * radius end
         local tw = 1
         if lod.twinkle then tw = NightSky.twinkleAlpha(s, t) end
         local a = s.a * scale * fade * dens * tw * hf * desktopBrightness
         if NightSky.DEBUG and i == 1 then
           a = math.max(a, 0.85 * fade)
         end
-        local half = packetStarHalf(math.max(0.5, s.size * 0.55) * desktopSize, radius, Voxel3D)
-        if desktopProfile or Voxel3D.stableStarBillboards then
-          -- Tangent to the celestial sphere: independent of the captured
-          -- camera's yaw/pitch, which can precede the rendered camera frame.
-          local right,up=skyTangentAxes(sdx,sdy,sdz)
-          n=pushQuad(verts,n,cx,cy,cz,half,right,up,s.r,s.g,s.b,a)
+        if p then
+          n = indexedStars.pushShape(verts, n, e, p, s, a)
         else
-          n = pushQuad(verts, n, cx, cy, cz, half, axisR, axisU, s.r, s.g, s.b, a)
+          local half = packetStarHalf(math.max(0.5, s.size * 0.55) * desktopSize, radius, Voxel3D)
+          local right, up = axisR, axisU
+          if desktopProfile or Voxel3D.stableStarBillboards then right, up = skyTangentAxes(sdx,sdy,sdz) end
+          n = pushWorldQuad(verts, n, cx, cy, cz, half, right, up, s.r, s.g, s.b, a)
         end
       end
     end
   end
+
+
 
   local nPlan = math.min(#PLANETS, lod.maxPlanets or #PLANETS)
   for i = 1, nPlan do
@@ -816,39 +868,53 @@ function NightSky.drawWorld(Voxel3D, time)
         right,up=skyTangentAxes(pdx,pdy,pdz)
       end
       local half=packetStarHalf(p.size * 0.55, radius, Voxel3D)
-      n = pushQuad(verts, n, cx, cy, cz, half, right, up, p.r, p.g, p.b, pa)
+      n = pushWorldQuad(verts, n, cx, cy, cz, half, right, up, p.r, p.g, p.b, pa)
       if (lod.starStep or 1) <= 2 then
-        n = pushQuad(verts, n, cx, cy, cz, half * 0.4, right, up, 1, 1, 1, pa * 0.5)
+        n = pushWorldQuad(verts, n, cx, cy, cz, half * 0.4, right, up, 1, 1, 1, pa * 0.5)
       end
     end
   end
 
 
+  if pairFrame then catalogPair:savePrefix(n, e) end
+  end
+  -- Constellations and meteor cores face the actual eye axes. Rebuild them
+  -- even when the private sky-tangent catalog was identical for both eyes.
   -- Pokémon outline constellations (vivid, spread around the sky)
-  if NightSky.constellationsEnabled() and Constellations and Constellations.appendWorld then
+  if not fixedDraw and NightSky.constellationsEnabled() and Constellations and Constellations.appendWorld then
     n = Constellations.appendWorld(
-      verts, n, pushQuad, axisR, axisU, e, radius,
+      verts, n, pushWorldQuad, axisR, axisU, e, radius,
       rotateY, vaultAng, nightVis, NightSky.starFade, NightSky.twinkleAlpha, t
     ) or n
   end
 
   if lod.meteors and NightSky._appendMeteorsWorld then
-    n = NightSky._appendMeteorsWorld(verts, n, axisR, axisU, e, radius) or n
+    n = NightSky._appendMeteorsWorld(verts, n, axisR, axisU, e, radius, pushWorldQuad) or n
   end
 
   for i = n + 1, #verts do verts[i] = nil end
-  if n < 3 then return false end
+  if n < 3 then return fixedDraw end
 
-  if not mesh then
-    local ok, m = pcall(love.graphics.newMesh, FORMAT, verts, "triangles", "stream")
+  if not mesh or (indexedStars and n > mesh:getVertexCount()) then
+    local ok, m
+    if indexedStars then ok, m = pcall(indexedStars.newIndexedMesh, FORMAT, verts)
+    else ok, m = pcall(love.graphics.newMesh, FORMAT, verts, "triangles", "stream") end
     if not ok or not m then return false end
     mesh = m
   else
-    if not pcall(mesh.setVertices, mesh, verts) then
+    local ok
+    if prefix then
+      ok = catalogPair:uploadTail(mesh, verts, prefix, n)
+    else
+      ok = pcall(mesh.setVertices, mesh, verts)
+    end
+    if not ok then
       mesh = nil
+      if catalogPair then catalogPair.mesh = nil end
       return NightSky.drawWorld(Voxel3D, time)
     end
   end
+  if pairFrame then catalogPair.mesh = mesh end
 
   if lite then
     lc.valid = true; lc.mesh = mesh; lc.n = n
@@ -862,7 +928,7 @@ function NightSky.drawWorld(Voxel3D, time)
     NightSky._liteBuilds = (NightSky._liteBuilds or 0) + 1
   end
   end -- not reuse
-  mesh:setDrawRange(1, n)
+  mesh:setDrawRange(1, indexedStars and n / 4 * 6 or n)
   local began = false
   if Voxel3D.beginEffect then
     began = Voxel3D.beginEffect(sh)
@@ -874,8 +940,8 @@ function NightSky.drawWorld(Voxel3D, time)
   end
 
   -- Host matrices are row-major in Love shaders (Dramaless / Gen2 convention).
-  if not pcall(sh.send, sh, "vp", "row", Voxel3D.vp) then
-    pcall(sh.send, sh, "vp", Voxel3D.vp)
+  if not pcall(sh.send, sh, "vp", "row", eyeVP) then
+    pcall(sh.send, sh, "vp", eyeVP)
   end
   pcall(love.graphics.setBlendMode, "add", "alphamultiply")
   pcall(love.graphics.setColor, 1, 1, 1, 1)
@@ -1379,7 +1445,8 @@ local function meteorProgress(m)
 end
 
 -- Append meteor quads into a vertex list (world dome space).
-local function appendMeteorsWorld(verts, n, axisR, axisU, e, radius)
+local function appendMeteorsWorld(verts, n, axisR, axisU, e, radius, emitQuad)
+  emitQuad = emitQuad or pushQuad
   n = n or 0
   for i = 1, #METEOR.active do
     local m = METEOR.active[i]
@@ -1403,8 +1470,8 @@ local function appendMeteorsWorld(verts, n, axisR, axisU, e, radius)
       local core=tiny and math.min(0.55,radius*0.00065) or 1.4
       local r,g,b=.90,.96,1.0
       if tiny and m.green then r,g,b=.30,1.0,.55 end
-      n = pushQuad(verts, n, cx, cy, cz, glow, axisR, axisU, r,g,b, tiny and a*.40 or a)
-      n = pushQuad(verts, n, cx, cy, cz, core, axisR, axisU, 1, 1, 1, a)
+      n = emitQuad(verts, n, cx, cy, cz, glow, axisR, axisU, r,g,b, tiny and a*.40 or a)
+      n = emitQuad(verts, n, cx, cy, cz, core, axisR, axisU, 1, 1, 1, a)
       if tiny then
         -- One short continuous tapered streak, not five separated glowing beads.
         local length=radius*(m.longTrail and .012 or .003)
@@ -1414,7 +1481,7 @@ local function appendMeteorsWorld(verts, n, axisR, axisU, e, radius)
         if norm>0.0001 then
           local along={m.dx*length,m.dy*length,m.dz*length}
           local across={ux/norm*core*.55,uy/norm*core*.55,uz/norm*core*.55}
-          n=pushQuad(verts,n,cx-m.dx*length,cy-m.dy*length,cz-m.dz*length,
+          n=emitQuad(verts,n,cx-m.dx*length,cy-m.dy*length,cz-m.dz*length,
             1,along,across,r,g,b,a*.65)
         end
       else for k = 1, 5 do
@@ -1424,7 +1491,7 @@ local function appendMeteorsWorld(verts, n, axisR, axisU, e, radius)
         local tz = e[3] + (m.oz + m.dz * (travel - back)) * radius
         local ta = a * (1.0 - k * 0.16)
         local half = tiny and core*(1-k*.12) or (2.4-k*.28)
-        n = pushQuad(verts, n, tx, ty, tz, half, axisR, axisU, 0.90, 0.96, 1.0, ta * 0.7)
+        n = emitQuad(verts, n, tx, ty, tz, half, axisR, axisU, 0.90, 0.96, 1.0, ta * 0.7)
       end end
     end
   end

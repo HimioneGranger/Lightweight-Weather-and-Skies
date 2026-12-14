@@ -9,7 +9,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 archive = Path(sys.argv[1]).resolve()
-baseline = '5df3b3b702ef68698f675309a3c42f008dd5ef2d' # public v1.2.0
+baseline = 'b8e4fbf76a7bad65a00c7f3339e1909ae3396cec' # public v1.3.0
 def git(*args):
     return subprocess.check_output(['git', '-C', str(root), *args]).decode().strip()
 
@@ -26,19 +26,37 @@ with zipfile.ZipFile(archive) as bundle:
         assert bundle.read(name) == path.read_bytes(), 'Source mismatch: '+name
         assert not name.startswith(('tools/', 'tests/', '.git/')), 'Development file included'
     manifest = json.loads(bundle.read('manifest.json'))
-    assert manifest['version'] == '1.3.0'
+    assert manifest['version'] == '1.3.1'
     assert manifest['games'] == ['gen1', 'gen2', 'firered', 'leafgreen', 'emerald']
     assert 'docs/RENDERER_API.md' in expected and 'examples/renderer_api_v1.lua' in expected
-    assert 'release-review/RELEASE-1.3.0.md' in expected
+    assert {'release-review/RELEASE-1.3.0.md','release-review/RELEASE-1.3.1.md'} <= set(expected)
     assert 'compat/gen3/RseSandstorm.lua' not in expected, 'Unfinished sandstorm experiment included'
 
 runtime = git('diff', '--name-only', baseline, 'HEAD', '--', 'lib', 'compat',
               'bootstrap', 'main.lua', 'weather_main.lua').splitlines()
 assert set(runtime) == {
-    'compat/BattleArtClient.lua','compat/Bootstrap.lua','compat/Controls.lua',
-    'compat/Preferences.lua','compat/Router.lua','compat/RendererAPI.lua',
-    'compat/RendererProvider.lua','lib/DramalessAtmos.lua','lib/Draw.lua',
-    'lib/Settings.lua','main.lua','weather_main.lua'}, runtime
+    'compat/gen3/Gen3Host.lua',
+    'compat/gen3/Gen3NightStars.lua',
+    'compat/gen3/Gen3PrecipPass.lua',
+    'compat/gen3/Gen3SkyRse.lua',
+    'compat/gen3/Gen3StaticStars.lua',
+    'lib/Audio.lua',
+    'lib/AudioVariants.lua',
+    'lib/Gen2VoxelClouds.lua',
+    'lib/NightSky.lua',
+    'lib/Particles.lua',
+    'lib/QuestAurora.lua',
+    'lib/QuestNature.lua',
+    'lib/QuestNatureBeds.lua',
+    'lib/QuestNaturePCM.lua',
+    'lib/QuestStormFront.lua',
+    'lib/WeatherState.lua',
+    'lib/voxel_atmos/PrecipBuffers.lua',
+    'lib/voxel_atmos/RainInstances.lua',
+    'lib/voxel_atmos/SnowGround.lua',
+    'lib/voxel_atmos/WorldPrecip.lua',
+    'weather_main.lua',
+}, runtime
 assert not git('diff', '--name-only', baseline, 'HEAD', '--', 'assets',
                'SOURCE_PROVENANCE.json', 'THIRD_PARTY_NOTICES.md',
                'release-review/AUDIO-SOURCES.json', 'release-review/AUDIO-PROVENANCE.json'), 'Provenance/assets changed'

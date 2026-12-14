@@ -95,6 +95,12 @@ end
 local RAIN_MAX = 900
 local STREAM_RADIUS = 220
 local STREAM_R2 = STREAM_RADIUS * STREAM_RADIUS
+local RainInstances
+if PrecipVisuals and Gen3Buffers and V.mod.generation == 3 then
+  local code = V.mod:read('lib/voxel_atmos/RainInstances.lua')
+  RainInstances = assert(load(code,'@RainInstances.lua'))(PrecipVisuals,Gen3Buffers,Gen3Buffers.cap(900,'STORM'),STREAM_RADIUS*1.15)
+  RainInstances.prepare()
+end
 local GRAIN_MAX = 600
 
 -- Snow. Every one of these is reachable from WP.tune() because none of them
@@ -627,7 +633,10 @@ function WP.rainSurface(weather,x,z,legacy)
   if type(y)~='number' or y~=y or math.abs(y)>10000 then return nil end
   return y
 end
-function WP.update(dt, focus, weather)
+local defaultRainSurface = WP.rainSurface
+function WP.update(dt, focus, weather, rainHeightBound, x0, z0, x1, z1)
+  if not V.questLitePrivate or WP.rainSurface ~= defaultRainSurface then rainHeightBound = nil end
+  if RainInstances then RainInstances.changed() end
   if Gen3Buffers then Gen3Buffers.step() end
   if Fireflies then Fireflies.update(dt,focus,weather) end
   if SandDust then SandDust.update(dt,focus,weather) end
@@ -725,7 +734,11 @@ function WP.update(dt, focus, weather)
     rz[i] = rz[i] + rvz[i] * dt
     -- Mild gravity reinforcement (per-drop variation already in vy)
     rvy[i] = rvy[i] - (18 + (rseed[i] or 0) * 8) * dt
-    local surface=WP.rainSurface(weather,rx[i],rz[i],py-2)
+    local surface
+    if not rainHeightBound or ry[i] < rainHeightBound
+        or rx[i] < x0 or rx[i] >= x1 or rz[i] < z0 or rz[i] >= z1 then
+      surface = WP.rainSurface(weather,rx[i],rz[i],py-2)
+    end
     if surface and ry[i] < surface then
       if not V.questLitePrivate then
         addWetMark(rx[i],py-1.2,rz[i],0.35+random()*0.45)
@@ -938,6 +951,7 @@ end
 
 local rainBuf, snowBuf, wetBuf, grainBuf, gsnowBuf, faceBuf =
   newBuf(), newBuf(), newBuf(), newBuf(10), newBuf(), newBuf()
+snowBuf.indexQuads = Gen3Buffers and V.questLitePrivate and V.mod.generation == 3
 function Buf:grainVertex(x,y,z,r,g,b,a,u,v,leaf)
   self:push(x,y,z,r,g,b,a)
   local row=self.v[self.n];row[8],row[9],row[10]=u,v,leaf
@@ -1126,6 +1140,10 @@ end
 -- DRAW: RAIN STREAKS (geometry unchanged)
 -- ---------------------------------------------------------------------------
 local function drawRainStreaks(Voxel3D)
+  if RainInstances then
+    local handled, submitted = RainInstances.draw(rain,Voxel3D,beginPass,endPass)
+    if handled then drawnRainVerts = submitted; return end
+  end
   if Gen3Buffers then
     local cached,n=Gen3Buffers.cachedDraw(rainBuf,rain.active or 0,Voxel3D,getRainShader,beginPass,endPass)
     if cached then drawnRainVerts=n or 0; return end
@@ -1286,15 +1304,23 @@ local function drawSnowFlakes(Voxel3D)
         buf:push(c1x, c1y, c1z, br, 0, 0, a)
         buf:push(c2x, c2y, c2z, br, 1, 0, a)
         buf:push(c3x, c3y, c3z, br, 1, 1, a)
-        buf:push(c1x, c1y, c1z, br, 0, 0, a)
-        buf:push(c3x, c3y, c3z, br, 1, 1, a)
+        if not buf.indexQuads then
+          buf:push(c1x, c1y, c1z, br, 0, 0, a)
+          buf:push(c3x, c3y, c3z, br, 1, 1, a)
+        end
         buf:push(c4x, c4y, c4z, br, 0, 1, a)
       end
     end
   end
 
-  drawnSnowVerts = buf.n
-  snowMesh = uploadMesh(snowMesh, SNOW_FMT, buf)
+  drawnSnowVerts = buf.indexQuads and buf.n / 4 * 6 or buf.n
+  local retryTriangles
+  snowMesh, retryTriangles = uploadMesh(snowMesh, SNOW_FMT, buf)
+  if retryTriangles then
+    Gen3Buffers.release(buf)
+    buf.indexQuads = false
+    return drawSnowFlakes(Voxel3D)
+  end
   if not snowMesh then return end
   beginPass(Voxel3D, getSnowShader())
   pcall(love.graphics.setColor, 1, 1, 1, 1)
@@ -1562,6 +1588,7 @@ function WP.draw(Voxel3D, frame)
 end
 
 function WP.invalidate()
+  if RainInstances then RainInstances.invalidate() end
   if Gen3Buffers then Gen3Buffers.invalidate() end
   if Fireflies then Fireflies.invalidate() end
   if SandDust then SandDust.invalidate() end
@@ -1726,6 +1753,7 @@ end
 --- Live tuning hook. The snow numbers live here rather than baked in because
 --- none of them can be validated without a human looking at the screen.
 function WP.tune(t)
+  if RainInstances then RainInstances.changed() end
   if Gen3Buffers then Gen3Buffers.changed() end
   if type(t) ~= "table" then return false end
   if tonumber(t.radius) then

@@ -86,7 +86,8 @@ local function ensure(voxel)
   if elapsed<(r.retryAt or 0) then return nil end
   local tNew=nowMs()
   local ok,deck=pcall(function()
-    return hostLib.require('Gen2VoxelClouds').new(hostLib,voxel,{depthTest=true})
+    local inputs = not (shared and shared.rse) and hostLib.cloudInputs or hostLib
+    return hostLib.require('Gen2VoxelClouds').new(inputs,voxel,{depthTest=true})
   end)
   tNew=(nowMs()-tNew)*1000
   if not (ok and type(deck)=='table' and type(deck.draw)=='function' and type(deck.update)=='function') then

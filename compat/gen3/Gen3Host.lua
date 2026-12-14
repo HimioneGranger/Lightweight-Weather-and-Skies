@@ -176,13 +176,25 @@ local function installRainSampler()
     local handle = currentSelection()
     local vrHost = handle and handle.exports and handle.exports.vrHost
     if vrHost and vrHost.world and type(vrHost.world.heightAt) == "function" then
-      return function(x, z)
+      local function surfaceAt(x, z)
         -- WeatherHostLib exposes particle coordinates in pixels (16/cell),
         -- while vrHost.world.heightAt accepts native root-map cells.
         local ok, h = pcall(vrHost.world.heightAt, x / 16, z / 16)
         if ok and type(h) == "number" then return h * 16 end
         return nil
       end
+      local world = vrHost.world
+      local exact = world.heightAt
+      local function upperBound(activeSampler)
+        if activeSampler ~= surfaceAt or vrHost.world ~= world or world.heightAt ~= exact
+            or type(world.rainHeightBound) ~= "function" then return nil end
+        local ok, y, x0, z0, x1, z1 = pcall(world.rainHeightBound, exact)
+        if ok and type(y) == "number" and type(x0) == "number" and type(z0) == "number"
+            and type(x1) == "number" and type(z1) == "number" then
+          return y * 16, x0 * 16, z0 * 16, x1 * 16, z1 * 16
+        end
+      end
+      return surfaceAt, upperBound
     end
     return origSampler(map, shapesAPI)
   end

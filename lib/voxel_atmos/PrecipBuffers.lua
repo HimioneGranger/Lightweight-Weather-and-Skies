@@ -73,7 +73,8 @@ end
 function B.upload(mesh,fmt,buf)
   local s=state(buf)
   local n=buf.n
-  s.n=n
+  local drawCount=buf.indexQuads and n/4*6 or n
+  s.n=drawCount
   if n<3 then
     -- The caller sees no geometry, while this state retains its VBO capacity.
     s.serial=serial;stats.empty=stats.empty+1
@@ -87,6 +88,20 @@ function B.upload(mesh,fmt,buf)
     buf:reserve(want);stats.reserves=stats.reserves+1
     local ok,m=pcall(love.graphics.newMesh,fmt,want,'triangles','stream')
     if not ok or not m then s.serial=-1;return nil end
+    if buf.indexQuads then
+      -- Fixed topology. Only grow the index buffer with the vertex buffer.
+      local indices={}
+      for first=1,want-3,4 do
+        local at=#indices
+        indices[at+1],indices[at+2],indices[at+3]=first,first+1,first+2
+        indices[at+4],indices[at+5],indices[at+6]=first,first+2,first+3
+      end
+      if not pcall(m.setVertexMap,m,indices) then
+        if m.release then pcall(m.release,m) end
+        s.serial=-1
+        return nil,true
+      end
+    end
     mesh=m;s.cap=want;grew=true;stats.newMeshes=stats.newMeshes+1
   end
   local ok=false
@@ -102,14 +117,14 @@ function B.upload(mesh,fmt,buf)
     s.sliceN=n
     ok=pcall(mesh.setVertices,mesh,slice)
   end
-  if ok then ok=pcall(mesh.setDrawRange,mesh,1,n) end
+  if ok then ok=pcall(mesh.setDrawRange,mesh,1,drawCount) end
   if not ok then
     s.serial=-1;stats.uploadFailures=stats.uploadFailures+1
     if grew then
       if mesh.release then pcall(mesh.release,mesh);stats.meshReleases=stats.meshReleases+1 end
       s.cap=oldCap;s.mesh=oldMesh
     end
-    return nil
+    return nil,buf.indexQuads
   end
   if grew and oldMesh and oldMesh~=mesh and oldMesh.release then
     pcall(oldMesh.release,oldMesh);stats.meshReleases=stats.meshReleases+1

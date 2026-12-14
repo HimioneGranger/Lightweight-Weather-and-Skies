@@ -1,5 +1,7 @@
 # Lightweight Weather & Skies
 
+**[1.3.1](release-review/RELEASE-1.3.1.md)** fixes disappearing storm fronts and reduces repeated work for precipitation, the night sky and Quest audio.
+
 Moving clouds, changing weather, and a sky worth stopping to look at. Storms travel across the map; the sky shifts through day and night; rain, snow, lightning, auroras and meteors give you reasons to look up.
 
 **1.2.0 — Gen3 weather support:** Rain/snow rendering improvements, snow-only ground frost, sand/dust, contextual softer fireflies and revised celestial rendering are joined by the newer FireRed/Emerald lab performance and menu fixes. The owner reports successful Quest 2 testing in FRLFG Lab / FireRed build 3217 and approved publication on October 22, 2026. This is a user test report, not a benchmark or certification of every host/device. Gen3 requires the compatible renderer/bridge; synchronized shadows need matching host integration. Puddles and god rays are excluded. See [the 1.2 integration notes](release-review/GEN3-INTEGRATION-1.2.0.md) for requirements and verification limits.

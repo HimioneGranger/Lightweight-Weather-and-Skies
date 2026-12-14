@@ -1,7 +1,7 @@
 -- Lightweight Quest-native northern curtains. No screen-aligned overlay,
 -- offscreen canvas, texture upload, particle pool, or camera-facing axes.
 local V=...
-local Aurora={}
+local Aurora={worldDraws=0}
 local mesh,shader
 local FORMAT={{'VertexPosition','float',3},{'VertexTexCoord','float',2}}
 Aurora.SHADER=[[
@@ -24,10 +24,12 @@ vec4 position(mat4 transform_projection,vec4 vertex_position) {
   direction.z+=0.028*sin(uv.x*7.0+t*0.019)*uv.y;
   direction.x+=flourish.z*0.045*sin(uv.x*13.0+flourish.w*0.025+layer)*uv.y;
   // The same curtain fans into an overhead crown: no third layer or mesh.
-  float crownAz=(uv.x-0.5)*6.0+layer*0.12;
-  float crownEl=0.94+uv.y*0.60+0.025*fold*(1.0-uv.y);
-  vec3 crown=vec3(cos(crownEl)*sin(crownAz),sin(crownEl),-cos(crownEl)*cos(crownAz));
-  direction=mix(direction,crown,flourish.x);
+  if (flourish.x != 0.0) {
+    float crownAz=(uv.x-0.5)*6.0+layer*0.12;
+    float crownEl=0.94+uv.y*0.60+0.025*fold*(1.0-uv.y);
+    vec3 crown=vec3(cos(crownEl)*sin(crownAz),sin(crownEl),-cos(crownEl)*cos(crownAz));
+    direction=mix(direction,crown,flourish.x);
+  }
   float c=cos(bearing+0.16*layer),s=sin(bearing+0.16*layer);
   direction.xz=vec2(direction.x*c-direction.z*s,direction.x*s+direction.z*c);
   return vp * vec4(normalize(direction) * radius + eye,1.0);
@@ -40,6 +42,11 @@ vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
   float x=tc.x+0.018*sin(tc.y*6.0+t*0.019), y=tc.y;
   float wave=0.23+0.07*sin(x*11.0+t*0.035)+0.04*sin(x*23.0-t*0.023);
   float above=y-wave;
+#ifdef AURORA_ALPHA_BLEND
+  // The live curtain uses alpha blending with depth writes disabled. Below
+  // this exact smoothstep boundary the fragment contributes zero color.
+  if (above <= -0.035) return vec4(0.0);
+#endif
   float base=smoothstep(-0.035,0.02,above)*exp(-max(above,0.0)*5.5);
   float folds=0.65+0.22*sin(x*75.0+sin(x*18.0+t*0.023)*3.0+t*0.035)
     +0.13*sin(x*143.0-t*0.047);
@@ -66,30 +73,55 @@ vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
 }
 #endif
 ]]
-function Aurora.vertices()
-  local verts={}
-  local function point(u,v)
-    local az=(u-0.5)*2.3
-    local el=0.12+v*0.95
-    local r=1
-    return {r*math.cos(el)*math.sin(az),r*math.sin(el),-r*math.cos(el)*math.cos(az),u,v}
+local function curtainGrid()
+  local verts,indices={},{}
+  for row=0,4 do
+    for col=0,64 do
+      local u,v=col/64,row/4
+      local az,el=(u-0.5)*2.3,0.12+v*0.95
+      local r=math.cos(el)
+      verts[#verts+1]={r*math.sin(az),math.sin(el),-r*math.cos(az),u,v}
+    end
   end
-  -- Four rows soften vertical folds. Shared static mesh: 1536 vertices,
-  -- two draws, no per-frame mesh rebuild, textures or extra render targets.
   for row=0,3 do for col=0,63 do
-    local a,b,c,d=point(col/64,row/4),point((col+1)/64,row/4),
-      point((col+1)/64,(row+1)/4),point(col/64,(row+1)/4)
-    for _,p in ipairs({a,b,c,a,c,d}) do verts[#verts+1]=p end
+    local a=row*65+col+1
+    local n=#indices
+    indices[n+1],indices[n+2],indices[n+3]=a,a+1,a+66
+    indices[n+4],indices[n+5],indices[n+6]=a,a+66,a+65
   end end
-  return verts
+  return verts,indices
+end
+local function triangleList(verts,indices)
+  local triangles={}
+  for i,index in ipairs(indices) do triangles[i]=verts[index] end
+  return triangles
+end
+-- Packet hosts accept a plain triangle list. The direct Quest renderer can
+-- submit those same triangles with shared vertex indices.
+function Aurora.vertices()
+  return triangleList(curtainGrid())
 end
 function Aurora.drawWorld(voxel)
-  local events=V.require('QuestSkyEvents')
-  local night,outdoor,north=events.context()
-  if not (night and outdoor) or events.alpha<=0 then return false end
+  local events=Aurora.skyEvents
+  if not events then
+    events=V.require('QuestSkyEvents')
+    Aurora.skyEvents=events
+  end
+  if events.alpha<=0 then return false end
+  local night,outdoor=events.context()
+  if not (night and outdoor) then return false end
   local g=love.graphics
-  shader=shader or g.newShader(Aurora.SHADER)
-  mesh=mesh or g.newMesh(FORMAT,Aurora.vertices(),'triangles','static')
+  shader=shader or g.newShader('#define AURORA_ALPHA_BLEND\n'..Aurora.SHADER)
+  if not mesh then
+    local verts,indices=curtainGrid()
+    local curtain=g.newMesh(FORMAT,verts,'triangles','static')
+    if pcall(curtain.setVertexMap,curtain,indices) then
+      mesh=curtain
+    else
+      curtain:release()
+      mesh=g.newMesh(FORMAT,triangleList(verts,indices),'triangles','static')
+    end
+  end
   g.push('all')
   local ok,err=pcall(function()
     g.setShader(shader)
@@ -115,6 +147,8 @@ function Aurora.drawWorld(voxel)
   end)
   g.pop()
   if not ok then error(err) end
+  Aurora.worldDraws=Aurora.worldDraws+1
   return true
 end
+if type(V)=='table' then V.worldAurora=Aurora end
 return Aurora

@@ -829,7 +829,12 @@ function State.update(dt, level, mapId, indoors)
 
   if target then
     if HARD_PIN[State.pinnedBy or ""] then
-      if State.id ~= target then
+      -- A menu pin can set id before this update. Cancel the old AUTO
+      -- handoff even then, so its timer cannot replace the player's storm.
+      if State.id == target and State.softTo then
+        State.softFrom, State.softTo = nil, nil
+        State.softT, State.softDur, State.mapsTowardCommit = 0, 0, 0
+      elseif State.id ~= target then
         hardSetWeather(target)
         -- Ease channels toward the new pin (no hard jump)
         State.markGentleIntro(4.0)

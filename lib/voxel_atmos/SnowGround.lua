@@ -18,6 +18,7 @@ local stats={enabled=false,available=false,probes=0,surfaceCalls=0,rejected=0,pa
  drawCalls=0,uploads=0,vertices=0,revisionResets=0,
  waterQueries=0,waterUnknown=0,waterCells=0,materialAPI=false}
 local now,cursor,mesh,shader=0,0,nil,nil
+local hasSnow=false
 local mapKey,revision,samplerPresent,cx,cz,enabled=nil,nil,false,nil,nil,false
 local world,worldCached=nil,false
 local function seed(x,z)local v=math.sin(x*127.1+z*311.7)*43758.5453;return v-floor(v)end
@@ -27,7 +28,7 @@ function M.available()
 end
 local function reset()
  for i=1,25 do local p=patches[i];p.ready=false;p.snow=0;p.nextProbe=0;p.cellX=nil;p.cellZ=nil end
- cx,cz=nil,nil;cursor=0
+ cx,cz=nil,nil;cursor=0;hasSnow=false
  world,worldCached=nil,false
  if B and B.changed then B.changed()end
 end
@@ -81,7 +82,8 @@ function M.update(dt,focus,wx)
   and currentMap~=nil and present and type(focus)=='table'and finite(focus[1])and finite(focus[3])
  stats.enabled=enabled and true or false
  if not enabled then
-  for i=1,25 do patches[i].snow=0 end
+  if hasSnow then for i=1,25 do patches[i].snow=0 end end
+  hasSnow=false
   stats.patches,stats.rings,stats.vertices=0,0,0
   return
  end
@@ -103,11 +105,19 @@ function M.update(dt,focus,wx)
   end end
  end
  local snow=finite(wx.snowIntensity)and max(0,min(1,wx.snowIntensity))or 0
+ -- A full dry probe rotation returns to the same cursor. Keep following the
+ -- focus grid above so the first snowfall sees the same cells and probe dates.
+ if snow==0 and not hasSnow then
+  stats.patches,stats.rings,stats.vertices=0,0,0
+  return
+ end
  local active=0
+ hasSnow=false
  for i=1,25 do local p=patches[i]
   if p.ready then
    local snowTarget=p.water and 0 or snow
    p.snow=approach(p.snow,snowTarget,delta/(snowTarget>p.snow and 4 or 7))
+   if p.snow>0 then hasSnow=true end
    if p.finish and now<=p.nextProbe and p.snow>.015 then active=active+1 end
   end
  end
@@ -159,6 +169,7 @@ end
 function M.draw(view,beginPass,endPass)
  if not enabled or not(view and view.vp)or not(B and beginPass and endPass)then return false end
  if not getShader()then return false end
+ if not hasSnow then stats.vertices=0;return false end
  local cached,count=B.cachedDraw(buf,1,view,getShader,beginPass,endPass)
  if cached then stats.vertices=count or 0;stats.drawCalls=stats.drawCalls+1;return true end
  buf.n=0;B.prepareCull(view.vp,buf)

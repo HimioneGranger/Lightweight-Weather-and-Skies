@@ -13,8 +13,8 @@ local CLEARING_SECONDS=66
 F.haze=0
 local function smooth(x)x=math.max(0,math.min(1,x));return x*x*(3-2*x)end
 local function random(a,b)F.seed=(F.seed*48271)%2147483647;return a+(b-a)*(F.seed-1)/2147483646 end
-local function context()
-  if F.contextProvider then return F.contextProvider() end
+local function context(needMaps)
+  if F.contextProvider then return F.contextProvider(needMaps) end
   local s=V.require('Scene').now or {}
   -- Gold/Silver owns Game2; the public mod.game handle covers both engines.
   local g=V.mod and V.mod.game
@@ -81,7 +81,8 @@ function F.update(dt,state,settings)
   local pref=V.require('QuestStorm').preferences()
   if pref.motion=='static' or (state.level or 0)<=0
       or (settings.worldWeatherEnabled and not settings.worldWeatherEnabled())then F.reset();return end
-  local ctx=context()
+  local needMaps=(not latched and state.id=='STORM') or (F.cell~=nil and not graph)
+  local ctx=context(needMaps)
   if not ctx then F.managed=false;F.coverage=0;F.haze=0;growth,fill,grownFor=0,0,0;return end
   -- Indoor/menu transitions must not destroy an existing storm. Explicit
   -- weather changes are authoritative when an outdoor map is available.

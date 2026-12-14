@@ -7,6 +7,7 @@ local FORMAT = {
   { 'VertexPosition', 'float', 3 },
   { 'VertexTexCoord', 'float', 2 },
   { 'VertexShade', 'float', 1 },
+  { 'WaveBasis', 'float', 4 },
 }
 
 -- Runtime-only performance state, shared with the other weather files through
@@ -43,6 +44,19 @@ local function derivedShader()
   b=replaceOnce(b,'  uniform vec3 fogColor;','  uniform vec3 fogColor;\n  uniform float nativeCloudFade;')
   b=replaceOnce(b,'    vec4 p = Texel(tex, tc);','    if(nativeCloudFade>0.5 && vFog>=0.995)discard;\n    vec4 p = Texel(tex, tc);')
   b=replaceOnce(b,'    return vec4(rgb, p.a) * color;','    float nativeAlpha=nativeCloudFade>0.5 ? 1.0-smoothstep(0.85,0.995,vFog) : 1.0;\n    return vec4(rgb, p.a*nativeAlpha) * color;')
+  b=replaceOnce(b,'attribute float VertexShade;', [[attribute float VertexShade;
+  attribute vec4 WaveBasis;
+  uniform vec4 wavePhase;]])
+  local first=assert(b:find('vec2 primary = vec2(',1,true))
+  local last=assert(b:find('uv += (primary',first,true))
+  -- sin(a+p)-sin(a) = sin(a)*(cos(p)-1)+cos(a)*sin(p).
+  -- The second harmonic follows from the same static mesh basis.
+  b=b:sub(1,first-1)..[[
+      vec2 sine=WaveBasis.xy, cosine=WaveBasis.zw;
+      vec2 primary=sine.yx*wavePhase.x+cosine.yx*vec2(wavePhase.y,-wavePhase.y);
+      vec2 detail=2.0*sine*cosine*wavePhase.z
+        +(cosine*cosine-sine*sine)*vec2(-wavePhase.w,wavePhase.w);
+      ]]..b:sub(last)
   return b
 end
 
@@ -112,16 +126,27 @@ function M.new(hostLib, voxel, options)
     end
     return {x,y,z}
   end }
+  -- The generated deck owns one CloudSpace. Retain its actual placement
+  -- function so eyes straddling a tile boundary each select the right origin.
+  local cloudSpace
+  local spaceFactory = { new = function()
+    cloudSpace = space.new()
+    return cloudSpace
+  end }
   local namespace = { require = function(name)
     if name == 'Voxel3D' then return bridge end
     if name == 'Mat4' then return matStub end
     if name == 'CloudLight' then return light end
-    if name == 'CloudSpace' then return space end
+    if name == 'CloudSpace' then return spaceFactory end
     if name == 'DayNight' or name == 'Sky' then return hostLib.require(name) end
     return V.require(name)
   end }
 
   function bridge.newMesh(vertices, indices)
+    for _,v in ipairs(vertices) do
+      local x,y=v[4]*2*math.pi,v[5]*2*math.pi
+      v[7],v[8],v[9],v[10]=math.sin(x),math.sin(y),math.cos(x),math.cos(y)
+    end
     local mesh = g.newMesh(FORMAT, vertices, 'triangles', 'static')
     mesh:setVertexMap(indices)
     return mesh
@@ -135,6 +160,15 @@ function M.new(hostLib, voxel, options)
   -- ---- original per-eye path (hoist OFF): the Lab 52 behaviour, plus the
   -- native-fade seam that stays inert unless a host publishes
   -- voxel.nativeCloudAtmos.
+  local phasePacket, lastPhase = {}, nil
+  local function wavePhase(p)
+    if lastPhase ~= p then
+      phasePacket[1],phasePacket[2]=math.cos(p)-1,math.sin(p)
+      phasePacket[3],phasePacket[4]=math.cos(2*p)-1,math.sin(2*p)
+      lastPhase=p
+    end
+    return phasePacket
+  end
   local function drawLegacy(mesh, image, origin)
     if not self.shader then self.shader = g.newShader(derivedShader()) end
     local shader = self.shader
@@ -157,6 +191,7 @@ function M.new(hostLib, voxel, options)
       eye = eye, cloudOrigin = origin, fogInfo = {density or 0,first or 0,0,0},
       fogColor = color or {1,1,1}, alphaCut = cut,nativeCloudFade=native and 1 or 0,
       cloudMorph = {motion.phase,motion.warp,0,1},
+      wavePhase = wavePhase(motion.phase),
       cloudShape = {motion.shapeA,motion.shapeB,motion.density,motion.steps},
       cloudMaterial = {1-motion.coverage,motion.softness},
       cloudColor = motion.color, cloudLight = motion.light,
@@ -170,6 +205,7 @@ function M.new(hostLib, voxel, options)
     local ok, err = pcall(function()
       -- Gen 2 paints clouds before terrain. Gen 1's host seam is after
       -- opaque terrain, so it must depth-test the same approved deck.
+      g.setMeshCullMode('none') -- view the sky deck from below
       g.setDepthMode(options.depthTest and 'lequal' or 'always', false)
       g.setBlendMode('alpha', 'alphamultiply')
       g.setColor(1,1,1,1)
@@ -198,6 +234,7 @@ function M.new(hostLib, voxel, options)
   local dEye, dVp, dOrigin, dNative, dSf
   local function drawBody(shader, mesh, image)
     local r = recordFor(shader)
+    g.setMeshCullMode('none') -- view the sky deck from below
     g.setDepthMode(options.depthTest and 'lequal' or 'always', false)
     g.setBlendMode('alpha', 'alphamultiply')
     g.setColor(1,1,1,1)
@@ -219,6 +256,7 @@ function M.new(hostLib, voxel, options)
     sendScalar(shader, r, 'nativeCloudFade', native and 1 or 0)
     morphT[1], morphT[2] = motion.phase, motion.warp
     sendVector(shader, r, 'cloudMorph', morphT, 4)
+    sendVector(shader, r, 'wavePhase', wavePhase(motion.phase), 4)
     shapeT[1], shapeT[2], shapeT[3], shapeT[4] = motion.shapeA, motion.shapeB, motion.density, motion.steps
     sendVector(shader, r, 'cloudShape', shapeT, 4)
     materialT[1], materialT[2] = 1 - motion.coverage, motion.softness
@@ -287,7 +325,21 @@ function M.new(hostLib, voxel, options)
   self.clouds.stormFrontProvider = function()
     return V.require('QuestStormFront').cloudField()
   end
+  local paired, origin = {}, {0,0,0}
+  local function drawOtherEye(shader, mesh, eye, vp)
+    local record = recordFor(shader)
+    g.setMeshCullMode('none') -- view the sky deck from below
+    g.setDepthMode(options.depthTest and 'lequal' or 'always', false)
+    g.setBlendMode('alpha', 'alphamultiply')
+    g.setColor(1,1,1,1)
+    g.setShader(shader)
+    shader:send('vp', 'row', vp)
+    sendVector(shader, record, 'eye', eye)
+    sendVector(shader, record, 'cloudOrigin', origin)
+    g.draw(mesh)
+  end
   function self:update(dt)
+    paired.frame = nil
     self.clouds.update(dt)
   end
   function self:draw(map, neighbors, outdoor)
@@ -297,7 +349,35 @@ function M.new(hostLib, voxel, options)
     if perf.tier == 'off' then return true end
     self.clouds.hoist = perf.hoist
     self.clouds.observeMap(map, neighbors)
-    return self.clouds.draw(voxel.eye)
+    local frame = perf.hoist and voxel.questSkyFrame
+    local native, eye = voxel.nativeCloudAtmos, voxel.eye
+    local color = native and native.color
+    if frame and frame == paired.frame and map == paired.map and self.shader == paired.shader
+        and eye and voxel.vp and self.clouds.ALT == paired.alt and native == paired.native
+        and (not native or (color and native.startAltitudes == paired.start and native.runAltitudes == paired.run
+          and color[1] == paired.r and color[2] == paired.g and color[3] == paired.b))
+        and self.clouds.image() == paired.image and self.clouds.mesh() == paired.mesh then
+      local x, z = cloudSpace:placement(eye, self.clouds.TILE, self.clouds.driftPx())
+      origin[1], origin[2], origin[3] = x, self.clouds.ALT, z
+      g.push('all')
+      local ok, why = pcall(drawOtherEye, self.shader, paired.mesh, eye, voxel.vp)
+      g.pop()
+      if not ok then paired.frame = nil; error(why) end
+      return true
+    end
+    paired.frame = nil
+    local drawn = self.clouds.draw(eye)
+    if drawn and frame and self.shader and cloudSpace and (not native or color) then
+      local record = recordFor(self.shader)
+      paired.frame, paired.map, paired.shader = frame, map, self.shader
+      paired.image, paired.mesh = record.texture, record.mesh
+      paired.alt, paired.native = self.clouds.ALT, native
+      if native then
+        paired.start, paired.run = native.startAltitudes, native.runAltitudes
+        paired.r, paired.g, paired.b = color[1], color[2], color[3]
+      end
+    end
+    return drawn
   end
   return self
 end

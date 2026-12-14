@@ -21,10 +21,17 @@ love = {
   graphics = {
     newImage = function() return {setFilter=function() end,setWrap=function() end} end,
     newMesh = function(format, vertices)
-      assert(#format == 3 and #vertices == 41 * 41, 'approved cloud vertices changed')
+      assert(#format == 4 and format[4][1]=='WaveBasis' and format[4][3]==4
+        and #vertices == 41 * 41, 'approved cloud vertices changed')
+      for _,v in ipairs(vertices) do
+        local x,y = v[4]*2*math.pi,v[5]*2*math.pi
+        assert(v[7]==math.sin(x) and v[8]==math.sin(y)
+          and v[9]==math.cos(x) and v[10]==math.cos(y),'invalid cloud wave basis')
+      end
       return mesh
     end,
     newShader = function(text) shaderSource=text; return shader end,
+    setMeshCullMode=function(mode) assert(mode=='none') end,
     push=function() end, pop=function() end, setDepthMode=function() end,
     setBlendMode=function() end, setColor=function() end,
     setShader=function() end, draw=function() draws=draws+1 end,
@@ -62,10 +69,16 @@ assert(sourceReads['compat/CloudsSource.lua'] and sourceReads['compat/CloudShade
 assert(shaderSource:find('uniform vec3 cloudOrigin;',1,true)
   and shaderSource:find('vec4(vertex_position.xyz + cloudOrigin, 1.0)',1,true),
   'world anchored shader translation missing')
-assert(sends.cloudOrigin and sends.cloudMorph and sends.cloudShape and sends.stormFront,
+assert(sends.cloudOrigin and sends.cloudMorph and sends.cloudShape and sends.stormFront and sends.wavePhase,
   'original cloud uniforms were not sent')
 assert(adapter:draw({id='PALLET'},nil,false) and draws==1,
   'indoor cloud draw was not suppressed')
+local map={id='PALLET'}
+voxel.questSkyFrame=42
+assert(adapter:draw(map,nil,true) and draws==2)
+voxel.vp={};voxel.eye={1,40,0}
+assert(adapter:draw(map,nil,true) and draws==3)
+assert(sends.vp==voxel.vp and sends.eye[1]==1,'second eye used stale projection or position')
 local function settledCoverage(id, values)
   weather.id,channels=id,values
   for _=1,600 do adapter:update(.1) end

@@ -110,9 +110,9 @@ local splash = newPool({ "x", "y", "cx", "cy", "t", "sz", "kind" })
 local wetGround = newPool({ "x", "y", "cx", "cy", "t", "sz" })
 local wetCursor = 0
 
+local unitRandom
 local function rnd(a, b)
-  if love and love.math and love.math.random then return love.math.random() * (b - a) + a end
-  return math.random() * (b - a) + a
+  return unitRandom() * (b - a) + a
 end
 
 local rect = { w = 0, h = 0, scale = 1 }
@@ -346,6 +346,7 @@ local WET_LIFE = 1.0
 -- splash anchoring; `splashesOn` the player's setting.
 function P.update(dt, ch, budget, wind, camX, camY, splashesOn, snowHidden)
   if dt <= 0 then return end
+  unitRandom = love and love.math and love.math.random or math.random
   local px = rect.scale
 
   if rain.n < budget.rain then grow(rain, budget.rain, spawnRain) end
@@ -382,22 +383,25 @@ function P.update(dt, ch, budget, wind, camX, camY, splashesOn, snowHidden)
   local lean = math.tan(ch.rainAngle or 0)
   local drift = (lean * fall) + wind * px
   local splashChance = splashesOn and (ch.splash or 0) or 0
+  local dropX, dropY, speed, landing = rain.x, rain.y, rain.vs, rain.ld
+  local left, right = -0.3 * rect.w, 1.3 * rect.w
+  local threshold = splashChance * 0.35
   for i = 1, rain.active do
-    local vs = rain.vs[i]
-    local ny = rain.y[i] + fall * vs * dt
-    local nx = rain.x[i] + drift * vs * dt
-    if ny >= rain.ld[i] then
+    local vs = speed[i]
+    local ny = dropY[i] + fall * vs * dt
+    local nx = dropX[i] + drift * vs * dt
+    if ny >= landing[i] then
       -- Land it.  A splash for a FRACTION of drops rather than all of
       -- them: every drop bursting reads as a solid line of foam, and the
       -- fraction is the channel, so a drizzle ticks and a downpour boils.
-      if splashChance > 0 and rnd(0, 1) < splashChance * 0.35 then
-        addSplash(nx, rain.ld[i], camX, camY, rnd(0.7, 1.3), 1)
+      if splashChance > 0 and rnd(0, 1) < threshold then
+        addSplash(nx, landing[i], camX, camY, rnd(0.7, 1.3), 1)
       end
       spawnRain(i, false)
-    elseif nx < -0.3 * rect.w or nx > 1.3 * rect.w then
+    elseif nx < left or nx > right then
       spawnRain(i, false)
     else
-      rain.x[i], rain.y[i] = nx, ny
+      dropX[i], dropY[i] = nx, ny
     end
   end
 
@@ -473,19 +477,21 @@ function P.update(dt, ch, budget, wind, camX, camY, splashesOn, snowHidden)
   end
 
   -- ------- splashes
+  local splashTimes = splash.t
   for i = 1, splash.n do
-    local t = splash.t[i]
+    local t = splashTimes[i]
     if t >= 0 then
       t = t + dt
-      splash.t[i] = (t >= SPLASH_LIFE) and -1 or t
+      splashTimes[i] = (t >= SPLASH_LIFE) and -1 or t
     end
   end
   -- ------- ground wet residual (2s)
+  local wetGroundTimes = wetGround.t
   for i = 1, wetGround.n do
-    local t = wetGround.t[i]
+    local t = wetGroundTimes[i]
     if t >= 0 then
       t = t + dt
-      wetGround.t[i] = (t >= WET_LIFE) and -1 or t
+      wetGroundTimes[i] = (t >= WET_LIFE) and -1 or t
     end
   end
 

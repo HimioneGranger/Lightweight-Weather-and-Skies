@@ -9,6 +9,14 @@ local durations={rain_var1=27,rain_var2=26,rain_var3=45,rain_var4=37.5,rain_soft
  wind_var1=59.9,wind_var2=59.9,wind_var3=59.9}
 local bags,last={},{}
 local groups={rain={slots={}},wind={slots={}}}
+function M.eachRecording(visit)
+ local seen={}
+ for _,pool in pairs(pools) do
+  for _,name in ipairs(pool) do
+   if not seen[name] then seen[name]=true;visit(name) end
+  end
+ end
+end
 local function random(n) return (love and love.math and love.math.random or math.random)(n) end
 function M.pick(key)
  local pool=assert(pools[key]);local bag=bags[key]
@@ -34,7 +42,7 @@ end
 local function tick(g,dt,family,gain,master,source)
  if master<=0 then for _,s in ipairs(g.slots)do stop(s)end;g.slots={};g.family=nil;g.age=0;return end
  g.age=(g.age or 0)+dt
- if family and (family~=g.family or #g.slots==0 or g.age>=(g.rotate or 0))then
+ if family and (family~=g.family or g.age>=(g.rotate or 0))then
   local name=M.pick(family)
   while #g.slots>=2 do stop(table.remove(g.slots,1))end
   local src=source(name,'stream')
@@ -55,7 +63,10 @@ local function tick(g,dt,family,gain,master,source)
   local s=g.slots[i];local target=s.out and 0 or gain
   local step=dt/3
   if s.level<target then s.level=math.min(target,s.level+step)else s.level=math.max(target,s.level-step)end
-  pcall(function()s.src:setVolume(math.min(1,s.level*master))end)
+   local volume=math.min(1,s.level*master)
+   if volume~=s.appliedVolume then
+    if pcall(s.src.setVolume,s.src,volume) then s.appliedVolume=volume end
+   end
   if s.out and s.level<=0 then stop(s);table.remove(g.slots,i)end
  end
 end

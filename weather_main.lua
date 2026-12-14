@@ -128,6 +128,29 @@ function V.require(name)
   return value
 end
 
+-- The FireRed cloud deck probes two optional files in this mod's own library.
+-- Its neutral inputs are used when the installed archive has no such members.
+local bundledRequire = V.require
+local unpackaged = {}
+local function noValue() end
+local neutralCloudInputs = {time=noValue, tint=noValue, haze=noValue}
+V.cloudInputs = {require=function(name)
+  if (name ~= 'DayNight' and name ~= 'Sky') or V.require ~= bundledRequire then
+    return V.require(name)
+  end
+  if modules[name] ~= nil then return modules[name] end
+  local previous = unpackaged[name]
+  if previous and previous.reader==mod.read and previous.path==mod.path then
+    return neutralCloudInputs
+  end
+  local ok, value = pcall(bundledRequire, name)
+  if ok then return value end
+  local missing = 'weather_fx: lib/'..name..'.lua is missing -- reinstall the mod'
+  if value ~= missing then error(value, 0) end
+  unpackaged[name] = {reader=mod.read, path=mod.path}
+  return neutralCloudInputs
+end}
+
 local Config = V.require("Config")
 Config.load()          -- first, because everything else reads it
 

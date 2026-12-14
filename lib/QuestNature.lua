@@ -4,7 +4,7 @@ local N={pool={},lastSpecies=nil,lastError=nil}
 local Route=V.require('RouteCalls')
 local Index=V.require('QuestCryIndex')
 local ok,Game=pcall(require,'src.core.Game');if not ok then Game={} end
-local beds
+local beds, pcm
 local cry,cryOwned,lastMap,lastPhase,lastData,refresh,delay,preview=nil,false,nil,nil,nil,0,90,false
 local seed=(os.time()+3571)%2147483647
 local function rng(n) seed=(seed*48271)%2147483647;return 1+math.floor(seed/2147483647*n) end
@@ -43,9 +43,32 @@ local function load(relative,kind)
   if good then return s end
   N.lastError=tostring(s);return nil
 end
+function N.prepareBeds()
+  if pcm then return end
+  local count
+  pcm,count=V.require('QuestNaturePCM').new(love.audio)
+  V.mod.log:info('Quest nature PCM prepared %d/8 streaming sources',count)
+end
 local function options()return Game.save and Game.save.options or {}end
 local function getBeds()
-  if not beds then beds=V.require('QuestNatureBeds').new(load,rng)end
+  if not beds then
+    local trace
+    if V.questLitePrivate and V.mod.generation==3 and love and love.timer
+      then
+      trace={now=love.timer.getTime,record=function(recording,open,seek,start,ok)
+        if open+seek+start>=.004 then
+          V.mod.log:info('Quest nature audio %s open=%.2fms seek=%.2fms play=%.2fms ok=%s',
+            recording,1000*open,1000*seek,1000*start,tostring(ok))
+        end
+      end}
+    end
+    local acquire,retire=load,nil
+    if pcm then
+      acquire=function(relative,kind) return pcm:acquire(relative,kind,load) end
+      retire=function(src,broken) pcm:retire(src,broken) end
+    end
+    beds=V.require('QuestNatureBeds').new(acquire,rng,trace,retire)
+  end
   return beds
 end
 local function activeGroup(data,map,phase)

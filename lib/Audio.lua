@@ -138,11 +138,11 @@ Audio.bedFor = bedFor
 
 -- ------- loading
 --
--- Once per file, and never retried after a failure: a missing sound costs
--- one log line and silence, not a stutter every frame.
+-- Give a transient Quest audio failure another chance on actual playback.
 
 local cache, failed = {}, {}
-local pathTried = {}
+local warmQuestTemplates = V.questLitePrivate and mod.generation == 3
+  and love and love.system and love.system.getOS() == "Android"
 
 -- ENGINE PATH (correct):
 --   mod.assets:path("assets/sounds/rain.ogg") → PhysFS path the host can open
@@ -197,8 +197,9 @@ end
 local function makeSourceFromBytes(bytes, label, kind)
   if not (love and love.audio and love.audio.newSource) then return nil end
   kind = kind or "static"
-  local bd = byteData(bytes, label)
-  if not bd then return nil end
+  if not (love.filesystem and love.filesystem.newFileData) then return nil end
+  local ready, bd = pcall(love.filesystem.newFileData, bytes, label)
+  if not ready or not bd then return nil end
   local function try(fn)
     local ok, src = pcall(fn)
     if ok and src then return src end
@@ -221,17 +222,20 @@ local function makeSourceFromBytes(bytes, label, kind)
   return nil
 end
 
-local function sourceFor(name, kind)
+local function sourceFor(name, kind, templateOnly)
   -- Beds always use static + unique Source instances so looping is seamless
   -- and two slots never share one Source (shared cache caused gaps/stops).
   kind = "static"
   local key = name .. "/" .. kind
   if not (love and love.audio) then return nil end
+  local retryAt = failed[key]
+  if retryAt and (retryAt == true or love.timer.getTime() < retryAt) then return nil end
 
   local function finish(src)
     if not src then return nil end
     cache[key] = src  -- template only
     failed[key] = nil
+    if templateOnly then return src end
     if src.clone then
       local ok, c = pcall(function() return src:clone() end)
       if ok and c then return c end
@@ -243,6 +247,7 @@ local function sourceFor(name, kind)
   -- Prefer cached template → clone
   if cache[key] then
     local t = cache[key]
+    if templateOnly then return t end
     if t.clone then
       local ok, c = pcall(function() return t:clone() end)
       if ok and c then return c end
@@ -285,8 +290,10 @@ local function sourceFor(name, kind)
     end
   end
 
-  if not failed[key] then
-    failed[key] = true
+  if not templateOnly then
+    failed[key] = warmQuestTemplates and love.timer.getTime() + 15 or true
+  end
+  if not templateOnly and not retryAt then
     pcall(function()
       mod.log:warn("weather sound %s could not be opened (path+bytes)", name)
     end)
@@ -300,7 +307,10 @@ function Audio.invalidate()
   for _,src in ipairs(Audio._oneshots or {})do pcall(function()src:stop()end)end
   Audio._oneshots={}
   for _, src in pairs(cache) do pcall(function() src:stop() end) end
-  cache, failed = {}, {}
+  -- Quest templates contain only immutable bundled recordings. Each session
+  -- owns separate playing Sources, and a save load must not decode these again.
+  if not warmQuestTemplates then cache = {} end
+  failed = {}
   Audio.slots = { {}, {} }
   Audio.wind = { level = 0, file = nil }
 end
@@ -449,21 +459,33 @@ function Audio.stopAllBeds()
   Audio._bedFile = nil
 end
 
+local mixerClock = warmQuestTemplates and love.timer and love.timer.getTime
+local lastMixerReport = -1
 function Audio.update(dt)
   if not (love and love.audio) then return end
+  local started = mixerClock and mixerClock()
+  local master
   if V.questLitePrivate then
+    master=Audio.masterGain()
     local storm=V.require('QuestStorm')
-    local silent=not inOverworldAudio() or Audio.masterGain()<=0 or storm.preferences().mode=='off'
-    local live={}
-    for _,src in ipairs(Audio._oneshots or {})do
-      if not silent and src.isPlaying and src:isPlaying() then live[#live+1]=src
-      else stopSource(src);if src.release then pcall(src.release,src)end end
+    local silent=not inOverworldAudio() or master<=0 or storm.preferences().mode=='off'
+    local shots=Audio._oneshots
+    if shots then
+      for i=#shots,1,-1 do
+        local src=shots[i]
+        if silent or not src.isPlaying or not src:isPlaying() then
+          stopSource(src)
+          if src.release then pcall(src.release,src) end
+          table.remove(shots,i)
+        end
+      end
     end
-    Audio._oneshots=live
   end
   dt = tonumber(dt) or 0
   if dt <= 0 or dt > 0.25 then dt = 1 / 60 end
-  if V.questLitePrivate then V.require('QuestNature').update(dt,Audio.masterGain())end
+  local beforeNature = mixerClock and mixerClock()
+  if V.questLitePrivate then V.require('QuestNature').update(dt,master)end
+  local afterNature = mixerClock and mixerClock()
 
   -- Title / launcher / no map: silence everything immediately
   if not inOverworldAudio() then
@@ -484,7 +506,7 @@ function Audio.update(dt)
     return
   end
 
-  local master = Audio.masterGain()
+  master = master or Audio.masterGain()
   local wxId = State.id or (State.current and State.current() and State.current().id) or nil
   if type(wxId) == "string" then wxId = wxId:upper() end
   -- AUTHORITY: weather id only (menu change updates State.id). Channels do not keep beds.
@@ -524,6 +546,8 @@ function Audio.update(dt)
   Audio._thunderDuck=math.max(0,(Audio._thunderDuck or 0)-dt)
   local duck=1-.50*math.min(1,Audio._thunderDuck or 0)
   Variants.update(dt,wantFile,wantGain,windFile,windGain,master*duck,sourceFor)
+
+  local afterBeds = mixerClock and mixerClock()
 
   -- ------- thunder one-shot on each new lightning strike
   local age = Lightning.age or -1
@@ -605,6 +629,15 @@ function Audio.update(dt)
   end
 
   Audio.lastStrike = age
+  if mixerClock then
+    local finished = mixerClock()
+    if finished-started>=.006 and finished-lastMixerReport>=1 then
+      lastMixerReport=finished
+      mod.log:info('Quest weather audio slow total=%.2fms cleanup=%.2f nature=%.2f beds=%.2f thunder=%.2f event=%s',
+        (finished-started)*1000,(beforeNature-started)*1000,(afterNature-beforeNature)*1000,
+        (afterBeds-afterNature)*1000,(finished-afterBeds)*1000,tostring(newStrike))
+    end
+  end
 
 end
 
@@ -634,6 +667,19 @@ function Audio.describe()
   end
   if #playing == 0 then return "-" end
   return table.concat(playing, "+")
+end
+
+if warmQuestTemplates and love.audio and love.audio.newSource then
+  -- This module is constructed by the loader before game.ready and input.step.
+  -- No variant selection, playback, or RNG advancement occurs during warming.
+  local count, total, started = 0, 0, love.timer.getTime()
+  Variants.eachRecording(function(name)
+    total = total + 1
+    if sourceFor(name, "static", true) then count = count + 1 end
+  end)
+  V.require('QuestNature').prepareBeds()
+  mod.log:info("Quest weather audio prepared %d/%d static templates in %.1f ms",
+    count, total, (love.timer.getTime() - started) * 1000)
 end
 
 return Audio
