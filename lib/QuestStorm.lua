@@ -564,6 +564,12 @@ function Storm.attach(hostLib,worldVoxel)
     clouds.ALT=1920
   end
   host.renderer=hostLib.require('Voxel3D')
+  host.previousWater=host.renderer.questWaterStrike
+  host.water=function(draw)
+    if draw then return V.require('QuestStormBolt').drawWorld(host.renderer) end
+    return active and active.boltAlpha>.001 and active.id or nil,Storm.flashValue
+  end
+  host.renderer.questWaterStrike=host.water
   originalWeatherHaze=host.renderer.weatherHazeProvider
   host.renderer.weatherHazeProvider=function()
     local scene=V.require('Scene').now or {}
@@ -589,6 +595,7 @@ function Storm.attach(hostLib,worldVoxel)
 end
 function Storm.detach()
   if host then
+    if host.renderer.questWaterStrike==host.water then host.renderer.questWaterStrike=host.previousWater end
     if originalTint then host.dayNight.tint=originalTint end
     host.sky.atmosphereProvider=originalProvider
     if host.clouds then

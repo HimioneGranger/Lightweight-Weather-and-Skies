@@ -21,7 +21,7 @@ def require(relative: str, *needles: str) -> None:
 
 
 manifest = json.loads(text("manifest.json"))
-assert manifest["version"] == "1.3.1"
+assert manifest["version"] == "1.3.2"
 require('compat/Bootstrap.lua', 'lwsRendererAPI=public.api')
 require('lib/Settings.lua', 'skySource')
 require('docs/RENDERER_API.md', 'Renderer API v1')

@@ -1,5 +1,7 @@
 # Lightweight Weather & Skies
 
+**[1.3.2](release-review/RELEASE-1.3.2.md)** keeps storms and clouds aligned across connected Gen 3 routes and lets compatible water renderers reflect lightning.
+
 **[1.3.1](release-review/RELEASE-1.3.1.md)** fixes disappearing storm fronts and reduces repeated work for precipitation, the night sky and Quest audio.
 
 Moving clouds, changing weather, and a sky worth stopping to look at. Storms travel across the map; the sky shifts through day and night; rain, snow, lightning, auroras and meteors give you reasons to look up.

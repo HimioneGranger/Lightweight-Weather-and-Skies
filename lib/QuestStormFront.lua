@@ -67,7 +67,39 @@ function F.sample(x,z)
   return (1-smooth((edge-.65)/.35))*smooth((along+1.4)/.8)
     *(1-smooth((math.abs(across)-.7)/.3))*c.strength
 end
+-- Keep origins for the duration of this cell. Advance by the actual
+-- connection walked, not a shortest path across a potentially offset loop.
+local previousRoute
+local function newGraph(ctx,root)
+  previousRoute=nil
+  if not ctx.route then return F.buildGraph(ctx.maps,root) end
+  local g={[root]={x=0,z=0}}
+  if ctx.outdoor and not ctx.indoors then
+    g[ctx.mapId]=ctx.route:restoreOrigin(root)
+    previousRoute=ctx.route
+  end
+  return g
+end
+
+local function routeOrigin(ctx)
+  if not graph then return end
+  local route=ctx.route
+  if route and route~=previousRoute and ctx.outdoor and not ctx.indoors then
+    local from=previousRoute and graph[previousRoute.id]
+    local link=from and previousRoute.links[route.id]
+    if link then
+      graph[route.id]={x=from.x+link.ox,z=from.z+link.oy}
+    elseif not previousRoute then
+      graph[route.id]=route:restoreOrigin(graphRoot)
+    end
+    previousRoute=route
+  end
+  return graph[ctx.mapId]
+end
+
+
 function F.reset()
+  previousRoute=nil
   approaching=false
   clearingAge,clearingStrength=nil,nil
   F.haze=0
@@ -83,6 +115,8 @@ function F.update(dt,state,settings)
       or (settings.worldWeatherEnabled and not settings.worldWeatherEnabled())then F.reset();return end
   local needMaps=(not latched and state.id=='STORM') or (F.cell~=nil and not graph)
   local ctx=context(needMaps)
+  -- A missing overworld sample during a map switch isn't a weather change.
+  if not ctx and previousRoute and F.cell then return end
   if not ctx then F.managed=false;F.coverage=0;F.haze=0;growth,fill,grownFor=0,0,0;return end
   -- Indoor/menu transitions must not destroy an existing storm. Explicit
   -- weather changes are authoritative when an outdoor map is available.
@@ -99,7 +133,7 @@ function F.update(dt,state,settings)
   end
   if not latched and ctx.outdoor and ctx.visible=='world' and state.id=='STORM'
       and type(ctx.x)=='number' and type(ctx.z)=='number' then
-    graphRoot=ctx.mapId;graph=F.buildGraph(ctx.maps,graphRoot)
+    graphRoot=ctx.mapId;graph=newGraph(ctx,graphRoot)
     if not graph then return end
     -- Three times the width, same passage duration. This moves the density
     -- envelope over the existing cloud deck; no extra geometry or particles.
@@ -138,7 +172,7 @@ function F.update(dt,state,settings)
   F.managed=latched
   local c=F.cell
   if c then
-    if not graph then graphRoot=c.root;graph=F.buildGraph(ctx.maps,c.root)end
+    if not graph then graphRoot=c.root;graph=newGraph(ctx,c.root)end
     -- Menus/connected maps keep advancing; app suspension contributes no dt.
     c.age=c.age+dt;c.x=c.x+c.vx*dt;c.z=c.z+c.vz*dt
     if clearingAge then
@@ -151,7 +185,7 @@ function F.update(dt,state,settings)
       F.reset();return
     end
   end
-  local origin=graph and graph[ctx.mapId]
+  local origin=routeOrigin(ctx)
   F.coverage=0
   if origin then
     localX,localZ=origin.x+(ctx.offsetX or 0),origin.z+(ctx.offsetZ or 0)
@@ -235,6 +269,13 @@ function F.store()
   local save=V.mod and V.mod.save;if not(save and save.set)then return end
   local cell
   if F.cell then cell={};for k,v in pairs(F.cell)do cell[k]=v end end
+  -- Save a local copy in the current outdoor frame so even a long
+  -- trip with a non-reciprocal connection resumes at the same bearing.
+  local origin=previousRoute and graph and graph[previousRoute.id]
+  if cell and origin then
+    cell.root=previousRoute.id
+    cell.x,cell.z=cell.x-origin.x,cell.z-origin.z
+  end
   save:set('questStormFront',{version=2,seed=F.seed,latched=latched,cell=cell})
 end
 function F.restore()

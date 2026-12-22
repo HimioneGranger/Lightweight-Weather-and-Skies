@@ -213,6 +213,9 @@ function M.install(handle,voxel)
     local ow
     if fast then ow=worldFast() else ow=worldLegacy() end
     map=map or (ow and ow.map);neighbors=neighbors or (ow and ow.neighbors)
+    if map and (not neighbors or not neighbors[1]) and shared and shared.world and shared.world.cloudNeighbors then
+      neighbors=shared.world.cloudNeighbors(map)
+    end
     if not map then return end
     local deck=ensure(voxel)
     if not deck then return end

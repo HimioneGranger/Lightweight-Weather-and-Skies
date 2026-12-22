@@ -66,26 +66,7 @@ else
   mod.log:warn("gen3: Scene.sample not found; FRLG outdoor rule not installed")
 end
 
--- ------- 2. Storm-front context: FRLG connections in TWS's shape --------
---
--- QuestStormFront.buildGraph(maps, root) walks maps[id].connections[dir]
--- = {mapId=, offset=} with width/height and offsets in 32-px blocks
--- (lib/QuestStormFront.lua comment: "blocks are 32 world pixels"). FRLG's
--- own def.width/def.height are already block counts (ENG connections.lua
--- Connections.sizeOf doubles them only to get 16-px *cell* counts for
--- midLayout, i.e. the raw fields are block counts already); FRLG's
--- connection `offset` is in 16-px cells, so ours must be halved to match
--- TWS's block unit (DESIGN.md §4.3: "offsets in 32-px blocks = cells/2").
---
--- "Gen 1 spelling ids": FRLG ids are FR_SOME_NAME; QuestRegional's own
--- lookup uppercases and strips everything but [A-Z0-9] before matching
--- its Gen 1/2 map-name table, so stripping the FR_ prefix and the
--- underscores here (rather than just uppercasing) gets an id that also
--- matches Gen3Maps' aliases and QuestRegional's profile table for the
--- routes/towns whose short name is unchanged from Gen 1 (PALLETTOWN,
--- ROUTE1, VIRIDIANCITY, ...); everything else falls through to
--- QuestRegional's own 'neutral' profile, which is a correct default, not
--- an error.
+-- Connected weather in renderer pixels.
 local function gen1Spelling(id)
   if type(id) ~= "string" then return id end
   return (id:gsub("^FR_", ""):gsub("_", ""))
@@ -109,65 +90,100 @@ local function connectionsOf(def)
   return out
 end
 
--- Builds a TWS-shaped `maps` table covering just the current map and its
--- immediate connections -- enough for one buildGraph() call rooted there.
--- Deliberately NOT a full precomputed map (there is no single Gen 3
--- equivalent of Gen 1/2's flat game.data.maps kept entirely in memory in
--- the shape buildGraph wants); rebuilt each time context() is asked, which
--- QuestStormFront.lua does only when its graph is missing or its root
--- changed (lib/QuestStormFront.lua:101,140), i.e. on map transitions, not
--- every frame.
-local function buildFrlgMaps(rootId)
-  local rootDef = mapDefFor(rootId)
-  if not rootDef then return nil end
-  local out = {}
-  local rootGen1 = gen1Spelling(rootId)
-  local rootConns = {}
-  for _, c in ipairs(connectionsOf(rootDef)) do
-    local d = ({ north = "north", south = "south", west = "west", east = "east",
-      up = "north", down = "south", left = "west", right = "east" })[c.dir]
-    if d then
-      rootConns[d] = { mapId = gen1Spelling(c.map), offset = (tonumber(c.offset) or 0) / 2 }
-      -- Also give the neighbor a minimal entry so buildGraph's BFS has a
-      -- destination `def` to read width/height from (it stops there: this
-      -- function does not recurse past one hop, which is what a storm
-      -- cell needs to cross a map edge without jumping, DESIGN.md §7.1 P3).
-      local neighborDef = mapDefFor(c.map)
-      if neighborDef and not out[gen1Spelling(c.map)] then
-        out[gen1Spelling(c.map)] = {
-          width = tonumber(neighborDef.width) or 0,
-          height = tonumber(neighborDef.height) or 0,
-          connections = {},
-        }
+-- Game3's native layout and manifest both count 16 px cells. The
+-- generic Gen1 front's 32 px block convention does not apply here.
+local function size(def)
+  local L = def and def.midLayout
+  local w, h = tonumber(L and L.width or def.width), tonumber(L and L.height or def.height)
+  if w and h and w > 0 and h > 0 then return w, h end
+end
+
+local directions = { up="north", down="south", left="west", right="east" }
+local Route = {}
+Route.__index = Route
+local cached
+local function routeFor(raw)
+  local def = mapDefFor(raw)
+  if not def then return end
+  if cached and cached.def == def and cached.connections == def.connections then
+    return cached
+  end
+  local id = gen1Spelling(raw)
+  local w, h = size(def)
+  if not w then return end
+  local r = setmetatable({id=id, def=def, connections=def.connections, links={}, neighbors={}}, Route)
+  for _,c in ipairs(connectionsOf(def)) do
+    local dir, dst = directions[c.dir] or c.dir, mapDefFor(c.map)
+    if dst then
+      local dw, dh = size(dst)
+      local x, z, off = nil, nil, tonumber(c.offset) or 0
+      if dw then
+        if dir == "north" then x,z = off,-dh
+        elseif dir == "south" then x,z = off,h
+        elseif dir == "west" then x,z = -dw,off
+        elseif dir == "east" then x,z = w,off end
+      end
+      if x then
+        -- Index by destination, including multiple exits on the same edge.
+        local link = {map={id=c.map:gsub("^FR_", "")}, raw=c.map, ox=x*16, oy=z*16}
+        r.links[gen1Spelling(c.map)] = link
+        r.neighbors[#r.neighbors+1] = link
       end
     end
   end
-  out[rootGen1] = {
-    width = tonumber(rootDef.width) or 0,
-    height = tonumber(rootDef.height) or 0,
-    connections = rootConns,
-  }
-  return out, rootGen1
+  cached = r
+  return r
+end
+
+-- Only needed for an older save made away from its original storm.
+-- Follow metadata back to the saved root without loading any layouts.
+function Route:restoreOrigin(root)
+  if self.id == root then return {x=0,z=0} end
+  local queue = {{node=self,x=0,z=0}}
+  local seen = {[self.id]=true}
+  local i = 1
+  while queue[i] and i <= 512 do
+    local v = queue[i]
+    i = i + 1
+    for _,link in ipairs(v.node.neighbors) do
+      local id = gen1Spelling(link.raw)
+      if not seen[id] then
+        local x,z = v.x+link.ox, v.z+link.oy
+        if id == root then return {x=-x,z=-z} end
+        seen[id] = true
+        local node = routeFor(link.raw)
+        if node then queue[#queue+1] = {node=node,x=x,z=z} end
+      end
+    end
+  end
+end
+
+-- The Gen3 overworld facade doesn't supply the Gen1 neighbor list.
+-- Use the same local offsets for the repeating cloud texture as the front.
+function Gen3World.cloudNeighbors(map)
+  if not map or not map.id then return end
+  local r = routeFor(map.gen3Id or map.id)
+  return r and r.neighbors
 end
 
 local QuestStormFront = hostLib.require("QuestStormFront")
 if QuestStormFront then
   QuestStormFront.contextProvider = function()
-    local Scene2 = hostLib.require("Scene")
-    local s = (Scene2 and Scene2.now) or {}
-    if not s.mapId then return nil end
-    local ok, maps, rootGen1 = pcall(buildFrlgMaps, s.mapId)
-    if not ok or not maps then return nil end
+    local scene = hostLib.require("Scene")
+    local s = scene and scene.now
+    if not (s and s.mapId) then return end
+    local ok, route = pcall(routeFor, s.mapId)
+    if not ok or not route then return end
     return {
-      maps = maps, mapId = rootGen1, climateMapId = s.mapId,
-      x = s.playerX or s.camX or 0, z = s.playerZ or s.camY or 0,
-      offsetX = 0, offsetZ = 0,
-      outdoor = s.outdoor, indoors = s.indoors, visible = s.visible,
+      route=route, mapId=route.id, climateMapId=s.mapId,
+      x=s.playerX or s.camX or 0, z=s.playerZ or s.camY or 0,
+      outdoor=s.outdoor, indoors=s.indoors, visible=s.visible,
     }
   end
 else
   mod.log:warn("gen3: QuestStormFront not found; storm fronts stay unmanaged on Gen 3")
 end
+
 
 -- ------- 3. Nature ambience: beds on, local cries off ------------------
 --
