@@ -98,6 +98,12 @@ local function routeOrigin(ctx)
 end
 
 
+-- Coordinates at exterior panes are in native Gen 3 cells.
+function F.windowCoverage(id,x,z)
+  if not graph or type(id)~='string' then return end
+  local o=graph[id] or graph[(id:gsub('^FR_',''):gsub('_',''))]
+  if o then return F.sample(o.x+x*16,o.z+z*16) end
+end
 function F.reset()
   previousRoute=nil
   approaching=false

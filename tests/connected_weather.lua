@@ -33,6 +33,8 @@ for i=1,360 do step(.25) end
 local field=front.cloudField()
 local x,z=field[1],field[2]
 assert(field[4]==1)
+assert(front.windowCoverage('FR_HOME',19.75,8)==front.sample(316,128))
+assert(front.windowCoverage('UNKNOWN',0,0)==nil)
 for _,exit in ipairs(maps.HOME.connections) do
   scene.mapId=nil
   step(0)

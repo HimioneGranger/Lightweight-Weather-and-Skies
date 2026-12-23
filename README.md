@@ -1,32 +1,42 @@
 # Lightweight Weather & Skies
 
-**[1.3.2](release-review/RELEASE-1.3.2.md)** keeps storms and clouds aligned across connected Gen 3 routes and lets compatible water renderers reflect lightning.
+Watch a storm roll across Kanto, follow it into the next route, then come back after the rain to see the last puddles dry.
 
-**[1.3.1](release-review/RELEASE-1.3.1.md)** fixes disappearing storm fronts and reduces repeated work for precipitation, the night sky and Quest audio.
+**[Download 1.4.0](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/releases/tag/v1.4.0)** · [Installation](#install-and-use) · [Release notes](release-review/RELEASE-1.4.0.md) · [Renderer API](docs/RENDERER_API.md)
 
-Moving clouds, changing weather, and a sky worth stopping to look at. Storms travel across the map; the sky shifts through day and night; rain, snow, lightning, auroras and meteors give you reasons to look up.
+## Rain on water and land
 
-**1.2.0 — Gen3 weather support:** Rain/snow rendering improvements, snow-only ground frost, sand/dust, contextual softer fireflies and revised celestial rendering are joined by the newer FireRed/Emerald lab performance and menu fixes. The owner reports successful Quest 2 testing in FRLFG Lab / FireRed build 3217 and approved publication on October 22, 2026. This is a user test report, not a benchmark or certification of every host/device. Gen3 requires the compatible renderer/bridge; synchronized shadows need matching host integration. Puddles and god rays are excluded. See [the 1.2 integration notes](release-review/GEN3-INTEGRATION-1.2.0.md) for requirements and verification limits.
+![Rain rings spreading across the channel south of Pallet Town under a storm front](media/pallet-storm.gif)
 
-Built for **Battle Art on Gen1Recomp**, with Gen2Recomp support in beta. One LWS ZIP routes to PC, standalone Quest, or alpha non-VR Android as appropriate; Battle Art and the Quest bridge are separate installs.
+**Pallet Town, looking south toward Route 21.** Watch the near end of the channel. Each splash leaves a ring, even when water reflections are off.
 
-**1.3.0 — Native sky and Renderer API:** Choose FULL LWS SKY (default) or NATIVE SKY to retain your renderer's sky and celestial bodies with LWS clouds, lightning and weather. Renderer authors can use [Renderer API v1](docs/RENDERER_API.md) and the [reference bridge](examples/renderer_api_v1.lua) to integrate without adding their renderer ID to LWS. See [1.3.0 release notes](release-review/RELEASE-1.3.0.md). Source regressions pass; fresh real-backend/headset qualification is still required.
+| Heavy rain | Thunderstorm |
+| --- | --- |
+| ![Pale rain clouds above the channel](media/pallet-rain.png) | ![Dark storm clouds at the same camera position](media/pallet-front.png) |
 
-![Clouds over Kanto](media/clouds-development.jpg)
+Storms use darker cloud undersides, brighter rain streaks and a stronger rain loop on Quest. The storm particle budget and lightning frequency are unchanged. Storm fronts follow the exit you take across connected Gen 3 routes, including when two exits share a map edge. Save and resume along the way and the front keeps its position.
+
+| Puddles in Pallet Town | Looking out from upstairs |
+| --- | --- |
+| ![A trainer reflected in a puddle beside a house](media/pallet-puddles.png) | ![Rain on the window with Route 21 beyond the fence](media/pallet-window.png) |
+| Walk across a puddle and the reflection stays inside its edges. | The window can sample the storm outside while the room stays dry. |
+
+![Rain striking a pond at night on Emerald Route 117](media/route117-night.gif)
+
+**Route 117, Hoenn, after dark.** The same impact effect follows the pond surface. On land, wet patches shrink after the rain stops.
+
+These are desktop renders with the shared Gen 3 host. The mod includes an [optional rain surface adapter](docs/RAIN_SURFACES.md). The host supplies the world, sprite and window views, map data and optional splash artwork. Older renderers need integration to show these effects. The clips use controlled weather and show one eye.
 
 ## What it adds
 
-- Clouds that drift, slowly morph, and thicken before storms.
-- Moving storms, rain, snow, wind, lightning and delayed thunder.
-- Day/night colors, stars, a lunar cycle, auroras and meteor showers.
-- Regional weather, gradual storm clearing and occasional rainbows.
-- Varied nature ambience and rare, location-appropriate Pokémon cries.
-
-The cloud image above is real Quest development footage. World models and other mods shown are not included.
+- Drifting clouds, regional weather, lightning, delayed thunder and occasional rainbows.
+- Day and night colors, stars, lunar phases, auroras and meteor showers.
+- Rain, snow, frost, blowing sand, dust, fireflies and nature sounds.
+- **Full LWS Sky** or **Native Sky** for players who prefer their host’s sun, moon and sky.
 
 ![Cloud formation renderer preview](media/cloud-formation-preview.gif)
 
-*Actual cloud renderer in an isolated accelerated preview. This demonstrates formation and breakup, not headset gameplay or performance.*
+*Accelerated cloud formation and breakup in an isolated renderer preview.*
 
 ## A sky that changes as you play
 
@@ -138,21 +148,20 @@ Expand a preview to play its GIF. The anvil and ground previews were captured fr
 
 ## Install and use
 
-Back up your save, import the LWS ZIP through the mod manager, enable it, and restart. Update by replacing the older LWS package; do not keep two LWS versions or another weather system enabled at the same time. To roll back, disable/remove this ZIP and restore your previous version.
+Back up your save. Import the versioned mod ZIP from the release assets, enable it and restart. Replace the older copy and disable conflicting weather systems. If your host bundles LWS, use its matching app update. To roll back, disable this version and restore the previous one.
 
 The LWS download is one ZIP, but Battle Art and the Quest bridge remain separate host dependencies—they are not bundled into LWS. Do not use a private Gen 2 Lab APK as the public mod download.
 
 ### Compatibility and release status
 
-Platform acceptance statements below describe the 1.0 baseline. The 1.1.0
-lightning changes have source tests and isolated desktop GPU checks, not a
-fresh full-game or headset performance pass. Gen 3 is not supported by this ZIP.
+The compatibility reports below refer to specific host versions. The 1.4.0 desktop checks do not establish a headset frame rate.
 
 | Game and platform | Required host pieces | Status |
 | --- | --- | --- |
 | Gen 1 on Windows / PC | Battle Art 1.10.9 or later includes the merged [companion-integrity fix (PR #57)](https://github.com/absol89/DramaticShapeVoxelMod/pull/57) | Tested by the owner on Gen1Recomp 0.2.24 with Battle Art 1.11.0: moving clouds, stars, sun and rain modes passed. Broader performance is not claimed; unfixed stock 1.10.8 is not claimed. |
 | Gen 1 on standalone Quest | Compatible Battle Art plus `BATTLE_ART_QUEST_COMPAT` | Main 1.0 track. The owner accepted the private RC Lab visual and audio checks. The final cloud-spacing adjustment was tested on PC, not separately viewed on Quest; the public ZIP is a separate artifact. |
 | Gen 2 on standalone Quest | Compatible Gen 2 Battle Art plus its Quest bridge | Beta. Clouds and general weather were reported working in private Lab 34; weather and lightning need more on-device feedback. Gen 2 performance was not measured for this release. |
+| Gen 3 on FireRed, LeafGreen and Emerald | Compatible Gen 3 renderer and weather bridge | The rain adapter was exercised in FireRed and Emerald on desktop. LeafGreen and physical devices need separate verification. |
 | Android phone/tablet, non-VR | Compatible Battle Art with the companion-integrity fix | Alpha. Earlier S24 testing uncovered compatibility issues; report device/version and a clip if something does not render. |
 
 Quest routing activates only when the standalone bridge is detected. Android by itself does not select the Quest path. PCVR and unrelated renderers are not claimed.

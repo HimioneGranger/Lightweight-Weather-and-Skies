@@ -26,10 +26,10 @@ with zipfile.ZipFile(archive) as bundle:
         assert bundle.read(name) == path.read_bytes(), 'Source mismatch: '+name
         assert not name.startswith(('tools/', 'tests/', '.git/')), 'Development file included'
     manifest = json.loads(bundle.read('manifest.json'))
-    assert manifest['version'] == '1.3.2'
+    assert manifest['version'] == '1.4.0'
     assert manifest['games'] == ['gen1', 'gen2', 'firered', 'leafgreen', 'emerald']
     assert 'docs/RENDERER_API.md' in expected and 'examples/renderer_api_v1.lua' in expected
-    assert {'release-review/RELEASE-1.3.0.md','release-review/RELEASE-1.3.1.md','release-review/RELEASE-1.3.2.md'} <= set(expected)
+    assert {'release-review/RELEASE-1.3.0.md','release-review/RELEASE-1.3.1.md','release-review/RELEASE-1.3.2.md','release-review/RELEASE-1.4.0.md'} <= set(expected)
     assert 'compat/gen3/RseSandstorm.lua' not in expected, 'Unfinished sandstorm experiment included'
 
 runtime = git('diff', '--name-only', baseline, 'HEAD', '--', 'lib', 'compat',
@@ -39,6 +39,13 @@ assert set(runtime) == {
     'compat/gen3/Gen3SkyRse.lua',
     'lib/QuestStormFront.lua',
     'lib/QuestStorm.lua',
+    'lib/Audio.lua',
+    'lib/voxel_atmos/WorldPrecip.lua',
+    'compat/CloudShader.glsl',
+    'compat/CloudsSource.lua',
+    'compat/gen3/Gen3CloudAsset.lua',
+    'compat/gen3/Gen3Host.lua',
+    'compat/gen3/RainSurface.lua',
 }, runtime
 assert not git('diff', '--name-only', baseline, 'HEAD', '--', 'assets',
                'SOURCE_PROVENANCE.json', 'THIRD_PARTY_NOTICES.md',

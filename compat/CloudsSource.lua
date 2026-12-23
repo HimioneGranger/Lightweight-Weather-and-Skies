@@ -435,7 +435,7 @@ local function updateWeather(dt)
   weatherVisuals.opacity=1
   weatherVisuals.coverage=mix(weatherVisuals.coverage,.90,weatherVisuals.snowMix)
   weatherVisuals.coverage=mix(weatherVisuals.coverage,.94,weatherVisuals.stormMix)
-  local snowColor,stormColor={.65,.69,.76},{.28,.32,.40}
+  local snowColor,stormColor={.65,.69,.76},{.205,.265,.36}
   for i=1,3 do
     weatherVisuals.color[i]=mix(weatherVisuals.color[i],snowColor[i],weatherVisuals.snowMix)
     weatherVisuals.color[i]=mix(weatherVisuals.color[i],stormColor[i],weatherVisuals.stormMix)

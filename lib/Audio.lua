@@ -85,7 +85,7 @@ Audio.BEDS = {
 
 Audio.THUNDER = { "thunder_clap", "thunder_roll" }
 -- Keep all thunder under the event scheduler, not baked into a looping bed.
-if V.questLitePrivate then Audio.BEDS.STORM={file='rain_heavy',gain=.78} end
+if V.questLitePrivate then Audio.BEDS.STORM={file='rain_heavy',gain=.92} end
 
 -- WIND IS ITS OWN LAYER, not another bed.
 --

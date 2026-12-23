@@ -409,7 +409,7 @@ end
 -- RAIN — original spawn distribution and shape; fall speed is applied
 -- during integration below, not baked into these per-drop velocities.
 -- Spawn one particle in the volume around player (full 360 degrees, not view cone).
-local function spawnRainAt(i, px, py, pz, intensity, windX, windZ)
+local function spawnRainAt(i, px, py, pz, intensity, windX, windZ, rainFloor)
   -- Independent world spawn — 20 spread depth layers around the player (360).
   local seed = random()
   local ang = random() * PI2
@@ -432,7 +432,7 @@ local function spawnRainAt(i, px, py, pz, intensity, windX, windZ)
   rain.maxLife[i] = (0.9 + random() * 1.8) * (0.85 + layerT * 0.4)
   rain.life[i] = 0
   rain.size[i] = (0.55 + random() * 1.5) * (0.48 + near * 0.62)
-  rain.a[i] = (0.24 + random() * 0.32) + near * 0.40
+  rain.a[i] = (rainFloor + random() * 0.32) + near * 0.40
   rain.seed[i] = seed
   rain.id[i] = allocId()
 end
@@ -680,12 +680,14 @@ function WP.update(dt, focus, weather, rainHeightBound, x0, z0, x1, z1)
   local q = qualityScale()
   local desktopProfile = DesktopWeatherProfile.current()
 
-  local wantRain = 0
+  local wantRain, rainFloor = 0, 0.24
   if rainI > 0.02 then
     -- Storm-only density increase. Keep original per-drop size/opacity.
     local rainBudget=RAIN_MAX
-    if V.questLitePrivate and weather and weather.wxId=='STORM' then rainBudget=120 end
-    local budgetKey = weather and weather.wxId == 'STORM' and 'stormRainMax' or 'rainMax'
+    local storm = weather and weather.wxId == 'STORM'
+    if V.questLitePrivate and storm then rainBudget=120 end
+    rainFloor = storm and 0.46 or 0.24
+    local budgetKey = storm and 'stormRainMax' or 'rainMax'
     rainBudget = floor(DesktopWeatherProfile.value(desktopProfile, budgetKey, rainBudget, 2000))
     if Gen3Buffers and V.mod.generation == 3 then rainBudget = Gen3Buffers.cap(rainBudget, weather and weather.wxId) end
     wantRain = min(rainBudget, floor(rainBudget * min(1.5, rainI) * 0.85 * q + 0.5))
@@ -725,7 +727,7 @@ function WP.update(dt, focus, weather, rainHeightBound, x0, z0, x1, z1)
   local fallScale = 1.50 * max(0.5, min(1.5, tonumber(weather and weather.rainSpeed) or 1.0))
   for i = 1, wantRain do
     if rx[i] == 0 and ry[i] == 0 and rz[i] == 0 and rlife[i] == 0 then
-      spawnRainAt(i, px, py, pz, rainI, windX, windZ)
+      spawnRainAt(i, px, py, pz, rainI, windX, windZ, rainFloor)
     end
     rlife[i] = rlife[i] + dt
     -- Integrate independent velocity (world axes only)
@@ -743,9 +745,9 @@ function WP.update(dt, focus, weather, rainHeightBound, x0, z0, x1, z1)
       if not V.questLitePrivate then
         addWetMark(rx[i],py-1.2,rz[i],0.35+random()*0.45)
       end
-      spawnRainAt(i, px, py, pz, rainI, windX, windZ)
+      spawnRainAt(i, px, py, pz, rainI, windX, windZ, rainFloor)
     elseif rlife[i] >= rmax[i] or far(rx[i], rz[i], px, pz) then
-      spawnRainAt(i, px, py, pz, rainI, windX, windZ)
+      spawnRainAt(i, px, py, pz, rainI, windX, windZ, rainFloor)
     end
   end
   rain.active = wantRain

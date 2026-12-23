@@ -238,6 +238,12 @@ function Gen3Host.gen3Status()
 end
 mod.exports.gen3 = mod.exports.gen3 or {}
 mod.exports.gen3.status = Gen3Host.gen3Status
+-- Opt in once per view. Existing renderers with their own surface pass
+-- continue to own it and must not draw a second copy.
+function mod.exports.gen3.newRainSurface(host)
+  assert(host and host.collision and host.permissions, 'Gen 3 surface needs terrain access')
+  return loadModule('compat/gen3/RainSurface.lua',host,hostLib)
+end
 do local ok, lightning = pcall(loadModule, "compat/gen3/Gen3Lightning.lua", mod, loadModule, hostLib, shared); if ok then shared.lightning = lightning else mod.log:warn("gen3: Gen3Lightning not loaded: %s", tostring(lightning)) end end -- LWS 1.1.0 lightning adapters (camera, thunder valve, native gate)
 
 do local ok, discs = pcall(loadModule, "compat/gen3/Gen3SunMoon.lua", mod, loadModule, hostLib, shared); if ok then shared.sunMoon = discs else mod.log:warn("gen3: sun/moon adapter failed: %s", tostring(discs)) end end -- Packet H: paired with cheaper full per-eye stars

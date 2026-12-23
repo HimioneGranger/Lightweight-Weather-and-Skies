@@ -1,3 +1,12 @@
+# Changelog
+
+## 1.4.0 — Storms and rain surfaces
+
+- Darker storm clouds, stronger rain streaks and a louder storm rain loop on Quest. Keep the existing particle budget and lightning cadence.
+- Optional Gen 3 surface adapter for water impacts, drying puddles and reflections. Host renderers can sample the outdoor storm front for windows.
+- Refresh the cloud source check while retaining the verified noise texture.
+- [Installation and desktop test coverage](release-review/RELEASE-1.4.0.md)
+
 ## Lightweight Weather & Skies 1.3.2
 
 - On connected Gen 3 routes, storms and cloud textures now follow the actual exit you take, including when two exits share an edge. A brief gap in map data during a crossing keeps the current storm intact.
@@ -16,7 +25,6 @@ Desktop checks covered 116 directional links, 276 two-step paths and a simulated
 
 Native sky selection and Renderer API v1 remain available. Install the ZIP using the same mod manager as 1.3.0. The renderer and Quest host are separate downloads. This standalone package has desktop regression coverage. The Quest 3 storm walk used the integrated FireRed build, so its FPS numbers do not apply to every host.
 
-# Changelog
 
 ## 1.3.0 — Native sky and Renderer API (2026-10-28)
 

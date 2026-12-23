@@ -1,16 +1,18 @@
-Alright yall, Lightweight Weather & Skies 1.0 is here 🌩️
+**Lightweight Weather & Skies 1.4.0 is live 🌧️**
 
-I started this because I wanted clouds worth looking up at and apparently I don't know when to leave the sky alone lmao. They move and morph, storms roll across the map, and there's rain, snow, forked lightning, anvil crawlers, thunder, day/night skies, moon phases, auroras, meteors and regional weather. The world sounds different too.
+Watch the water south of Pallet Town when a storm rolls in. You’ll see the sky darken, raindrops hit the channel and little rings spread across the surface. On land, puddles catch your reflection and dry out after the rain.
 
-I made it to make VR, first-person and third-person play feel more immersive—the weather should feel like it's happening around you, not just pasted over the screen.
+**What’s changed since launch?**
+⚡ 80 lightning patterns, longer branching strikes and improvements to thunder timing.
+🌦️ Support for compatible FireRed, LeafGreen and Emerald renderers. Storms now follow the route you take and keep their position when you save and come back.
+🌙 Choose the full LWS sky or keep your renderer’s sky, sun and moon.
+❄️ Better rain and snow, frost during snowfall, drifting sand and dust, and fireflies that fit their surroundings.
+🎧 Stronger storm audio and less repeated work for stereo rain, the night sky and Quest audio.
 
-This is the first release. Gen 1 with Battle Art is the main track on PC and standalone Quest. Gen 2 on Quest is beta and non-VR Android is alpha, so send me clips if something acts up. It's one weather ZIP; Battle Art and the Quest bridge are separate installs. Back up your save and don't run another weather mod alongside it.
+The new storm look uses the same rain particle budget. Water impacts, puddles, reflections and window views need a renderer that supports them. The ZIP is the weather mod only.
 
-Showcase Controls stayed. If you see MAKE IT SPICY, give the pepper a chance 🌶️😂
+**Download and previews**
+https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/releases/tag/v1.4.0
+https://github.com/HimioneGranger/Lightweight-Weather-and-Skies#rain-on-water-and-land
 
-If you're making a voxel mod and want compatibility, reach out. I'm happy to work with anyone on it.
-
-Huge thanks to MrKrisSatan, THCrazy, Bo and everyone who helped or tested. Credits, GIFs, setup and the download are here:
-https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/releases/tag/v1.0.0
-
-And yes, I want your weather clips 👀
+Replace your old LWS ZIP and restart. If you spot a weather glitch, please share the route, your device and renderer version, and a short clip if you can.

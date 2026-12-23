@@ -21,7 +21,7 @@ def require(relative: str, *needles: str) -> None:
 
 
 manifest = json.loads(text("manifest.json"))
-assert manifest["version"] == "1.3.2"
+assert manifest["version"] == "1.4.0"
 require('compat/Bootstrap.lua', 'lwsRendererAPI=public.api')
 require('lib/Settings.lua', 'skySource')
 require('docs/RENDERER_API.md', 'Renderer API v1')
@@ -42,4 +42,9 @@ require(
 require("lib/QuestStormBolt.lua", "SPICY_WIDTH_BOOST=2.25", "function Bolt.widthScale")
 require("lib/Audio.lua", "Audio._thunderDuck=2.5", "gain=math.min(.90,gain*2)")
 require("README.md", "PR #57", "Android phone/tablet", "Safari Zone outdoor areas")
+import hashlib
+clouds = hashlib.sha256(text('compat/CloudsSource.lua').encode()).hexdigest()
+require('compat/gen3/Gen3CloudAsset.lua', "Asset.SRC_SHA256 = '" + clouds + "'")
+require('compat/gen3/Gen3Host.lua', 'function mod.exports.gen3.newRainSurface(host)')
+require('compat/gen3/RainSurface.lua', 'float puddleMask(', 'view.diveColor', 'function M.release(view)')
 print("release contract: PASS")

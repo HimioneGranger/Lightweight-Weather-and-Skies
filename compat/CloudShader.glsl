@@ -141,8 +141,8 @@
       float mass=max(smoothstep(0.90,1.0,cloudOvercast),vStormMass);
       // As the storm fills in, density becomes underside shading rather than
       // transparent holes. Celestial objects remain rendered behind the deck.
-      vec3 underside=mix(cloudColor,vec3(0.17,0.20,0.26),vStormFront)
-        *mix(1.0,0.65+0.35*clamp(density,0.0,1.0),mass);
+      vec3 underside=mix(cloudColor,vec3(0.125,0.165,0.235),vStormFront)
+        *mix(1.0,0.48+0.52*clamp(density,0.0,1.0),mass);
       underside*=cloudLight;
       p = vec4(underside, mix(opacity,1.0,mass) * (1.0-clamp(cloudFade,0.0,1.0)));
     }
