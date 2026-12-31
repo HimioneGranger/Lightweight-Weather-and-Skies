@@ -4,6 +4,30 @@ Watch a storm roll across Kanto, follow it into the next route, then come back a
 
 **[Download stable 1.4.0 for Gen 1–3](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/releases/tag/v1.4.0)** · [Installation](#install-and-use) · [Release notes](release-review/RELEASE-1.4.0.md) · [Renderer API](docs/RENDERER_API.md)
 
+## Inside Mt. Moon
+
+Watch the warm specks drift past the sign and across the darker rock. In supported Gen 3 caves, both eyes see the same dust motes. Walls hide them from view, and the effect shuts off when you enter an ordinary building.
+
+![Dust drifting below the limestone ceiling in FireRed’s Mt. Moon](media/mt-moon-dust.gif)
+
+[Look up at the stalactites in the second GIF](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/blob/main/previews/Mt-Moon-Ceiling.gif) · [Browse all 23 previews](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/tree/main/previews)
+
+LWS draws the dust. The FireRed preview renderer supplies the enclosed cave, including a fix for missing ceilings. Updating LWS alone cannot restore a missing ceiling in an older renderer.
+
+## Storms across Kanto, Hoenn and Johto
+
+**Lightning warning** — the thunderstorm and Thunder Blizzard clips contain flashes.
+
+| FireRed · Pewter City | LeafGreen · Pewter City |
+| --- | --- |
+| ![Thunderstorm gusts tilt the rain in Pewter City](media/fr-gusts.gif) | ![Blizzard winds drive snow across Pewter City](https://raw.githubusercontent.com/HimioneGranger/Lightweight-Weather-and-Skies/main/previews/LeafGreen-Blizzard.gif) |
+
+| Emerald · Route 113 | Sapphire · Route 113 |
+| --- | --- |
+| ![Lightning illuminates windblown snow on Route 113](https://raw.githubusercontent.com/HimioneGranger/Lightweight-Weather-and-Skies/main/previews/Emerald-Thunder-Blizzard.gif) | ![Gusting rain reduces visibility on Route 113](https://raw.githubusercontent.com/HimioneGranger/Lightweight-Weather-and-Skies/main/previews/Sapphire-Rainstorm.gif) |
+
+Gen 3 thunderstorms push rain sideways in pulses. The [weather gallery](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/tree/main/previews) lets you compare rain, blizzards and Thunder Blizzard in all five Gen 3 games and both Johto remakes. These are controlled desktop captures from one eye. The Gen 3 snow presets depend on the renderer. Ruby and Sapphire are integration demos outside the public Gen 1–3 package.
+
 ## HeartGold and SoulSilver preview
 
 **1.5.0-rc.2 is available from source.** HeartGold and SoulSilver use a separate [API 3 weather adapter](docs/HGSS.md). The stable 1.4.0 download above is for Gen 1–3. To build the HGSS ZIP, run `python tools/package_hgss.py --output-dir dist` in a checkout of this repository. Use a compatible HGSS renderer with G1R API 3.
@@ -12,17 +36,7 @@ Watch a storm roll across Kanto, follow it into the next route, then come back a
 | --- | --- |
 | ![Wind drives snow through Violet City during a thunder blizzard](media/hg-thunder-blizzard.gif) | ![Rain sweeps across Violet City in gusts](media/ss-rainstorm.gif) |
 
-HGSS follows native rain, thunderstorms, snow and blizzards. A host can also select Thunder Blizzard. One clock drives sky color, cloud lighting and the day-to-night blend. The renderer supplies visibility, lightning, terrain lighting and stereo projection.
-
-## Gusts above ground, drifting dust below
-
-| FireRed · Pewter City | FireRed · Mt. Moon |
-| --- | --- |
-| ![Thunderstorm gusts tilt the rain in Pewter City](media/fr-gusts.gif) | ![Soft specks drift slowly past the rocks in Mt. Moon](media/mt-moon-dust.gif) |
-
-Gen 3 thunderstorms push rain sideways in pulses. Inside recognized caves, a few warm dust motes drift past nearby rock faces. Walls hide the particles behind them. Both eyes use the same dust positions. Ordinary buildings stay clear. The [HGSS adapter](docs/HGSS.md) also exposes the dust field for hosts that identify caves.
-
-These four clips show controlled desktop integrations, one eye at a time. The hosts supply the maps, models and camera. The public adapters have separate source tests. Headset validation of this candidate is pending.
+HGSS follows native rain, thunderstorms, snow and blizzards. A host can also select Thunder Blizzard and draw dust in caves it identifies. One clock drives sky color, cloud lighting and the day-to-night blend. The renderer supplies visibility, lightning, terrain lighting and stereo projection. Headset validation of this candidate is pending.
 
 ## Rain on water and land
 
