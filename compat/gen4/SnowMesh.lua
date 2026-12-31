@@ -184,7 +184,7 @@ return function(graphics)
     if markIndex~=s.tracks then
       mesh:setDrawRange(1,groundIndices+markIndex*6*#outline)
     end
-    s.tracks,redraw=markIndex,false
+    s.tracks=markIndex
   end
   function s.prepare(frame,p,sample,w)
     depth=valid(frame.depth) and min(1,max(0,frame.depth)) or 0
