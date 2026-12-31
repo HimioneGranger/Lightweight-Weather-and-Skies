@@ -26,7 +26,7 @@ with zipfile.ZipFile(archive) as bundle:
         assert bundle.read(name) == path.read_bytes(), 'Source mismatch: '+name
         assert not name.startswith(('tools/', 'tests/', '.git/')), 'Development file included'
     manifest = json.loads(bundle.read('manifest.json'))
-    assert manifest['version'] == '1.5.0-rc.2'
+    assert manifest['version'] == '1.5.0-rc.3'
     assert manifest['api'] == 2 and not any(k.startswith('compat/gen4/') for k in expected)
     assert manifest['games'] == ['gen1', 'gen2', 'firered', 'leafgreen', 'emerald']
     assert 'docs/RENDERER_API.md' in expected and 'examples/renderer_api_v1.lua' in expected
@@ -37,8 +37,18 @@ runtime = git('diff', '--name-only', baseline, 'HEAD', '--', 'lib', 'compat',
               'bootstrap', 'main.lua', 'weather_main.lua').splitlines()
 assert set(runtime) == {
     'compat/gen4/Catalog.lua',
+    'compat/gen4/SnowMesh.lua',
+    'lib/QuestStorm.lua',
+    'compat/gen3/RseWeather.lua',
     'compat/gen4/main.lua',
     'compat/gen4/manifest.json',
+    'compat/gen3/Gen3Host.lua',
+    'compat/gen3/SnowSurface.lua',
+    'compat/gen3/SnowObjects.lua',
+    'compat/gen3/WinterRenderer.lua',
+    'lib/Winter.lua',
+    'lib/SnowSurfacePolicy.lua',
+    'lib/voxel_atmos/SnowGround.lua',
     'lib/CaveDust.lua',
     'lib/DramalessAtmos.lua',
     'lib/Particles.lua',

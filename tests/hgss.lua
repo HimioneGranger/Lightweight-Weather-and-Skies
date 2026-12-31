@@ -15,6 +15,74 @@ end
 local a,event=start("heartgold")
 local b=start("soulsilver")
 for _,api in ipairs({a,b})do
+  local w=api.newWinter()
+  local frame={mapId='field',outdoor=true,snow=1,weather='BLIZZARD'}
+  for i=1,225 do w.update(.1,frame) end
+  assert(math.abs(w.depth-.5)<1e-6 and w.active and api.newWinter().depth==0)
+  assert(w.reset())
+  local draw,freed,vertices,uploads,reads=0,0,0,0,0
+  local rows={}
+  local g={draw=function()draw=draw+1 end}
+  function g.newMesh(fmt,data)
+    assert(fmt[2][1]=='SnowLift' and #data==3601)
+    local mesh={}
+    function mesh:setVertexMap(ii)assert(#ii==13200)end
+    function mesh:setDrawRange(a,n)assert(a==1 and n>=11616 and n<=13200)end
+    function mesh:setVertices(r,first,n)
+      assert(first+n-1<=3601 and (n%25==0 or n%24==0))
+      for j=1,n do rows[first+j-1]={unpack(r[j])} end
+      vertices=vertices+n;uploads=uploads+1
+    end
+    function mesh:release()freed=freed+1 end
+    return mesh
+  end
+  local s=api.newSnowMesh(g)
+  local f={mapId='A',matrix=0,outdoor=true,depth=0,revision=1}
+  local p={x=4,z=6}
+  local function sample(x,z)
+    reads=reads+1
+    if x==3 and z==6 then return end
+    return x>=8 and 16 or 0
+  end
+  assert(s.prepare(f,p,sample)==0 and reads==0 and s.draw()==0)
+  f.depth=.8
+  local function tick(n)
+    for i=1,n do
+      local before=reads
+      s.prepare(f,p,sample)
+      assert(reads-before<=12)
+      assert(s.draw()==1 and s.draw()==1 and s.uploads==uploads and s.vertices==vertices)
+    end
+  end
+  tick(11)
+  assert(s.count==120 and reads==121 and not s.heightAt(3,6))
+  local h=s.heightAt(4,6)
+  assert(h>.5 and h<2.2 and s.heightAt(8,6)>16 and s.heightAt(3.5,6)==.045)
+  local calls,verts=uploads,vertices
+  f.depth=.4;tick(300)
+  assert(math.abs(s.heightAt(4,6)-.045-(h-.045)*.5)<.000001)
+  assert(reads==121 and uploads==calls and vertices==verts)
+  f.mapId='B'
+  for k=1,50 do p.x=5;tick(1);p.x=4;tick(1) end
+  assert(reads==121 and uploads==calls)
+  p.x=6;tick(1)
+  assert(reads==132 and vertices-verts<=825 and s.heightAt(4,6))
+  print('HGSS cold samples 121, 300 stationary pairs 0 samples/0 uploads, step',reads-121,uploads-calls,vertices-verts)
+  p.x=4;tick(1)
+  assert(reads==132 and not s.heightAt(3,6))
+  w.update(.05,f)
+  assert(w.step({token=7,x=4,y=0,z=6,kind='walk',grounded=true,facing='up'}))
+  s.prepare(f,p,sample,w)
+  assert(s.tracks==1 and rows[3026][5]<.6 and rows[3026][2]>.045)
+  local before=uploads
+  for i=1,100 do s.prepare(f,p,sample,w);s.draw();s.draw() end
+  assert(uploads==before)
+  w.reset();s.prepare(f,p,sample,w);assert(s.tracks==0)
+  f.revision=2;tick(1)
+  assert(reads==144 and s.count<=12)
+  f.blocked=true;assert(s.prepare(f,p,sample)==0 and s.draw()==0)
+  f.blocked=false;f.outdoor=false;s.prepare(f,p,sample)
+  s.release();s.release();assert(freed==1 and s.draw()==0)
   local sky=api.newSky()
   local budget={rain=600,snow=640}
   for i,id in ipairs({"RAIN_LIGHT","RAIN_HEAVY","STORM","SNOW_LIGHT","SNOW_LIGHT","BLIZZARD","CLEAR","THUNDERSNOW"})do

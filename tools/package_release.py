@@ -86,7 +86,7 @@ def main() -> int:
         "status": "PACKAGE CREATED; EXACT-ARTIFACT AUDIT AND PUBLICATION READBACK REQUIRED",
         "openChecks": [
             "Gen 3 cave air, storms and surface adapter, native-sky and public Renderer API pass source/mock regressions; fresh exact-candidate GPU/stereo/headset and real third-party backend qualification pending",
-            "owner reports successful Quest2 testing and approved publication2026-10-22; this is not a benchmark or exhaustive exact-source host qualification",
+            "Winter RC3 requires compatible renderer builds and verified bird, lake and route tests before release",
             "Gen1/2 source regressions are separate from physical headset testing",
             "sun/moon synchronized shadows require matching host-renderer integration, not just this weather ZIP",
             "dust visibility, slower firefly glow and new snow-only frost still need fresh exact-candidate visual checks",

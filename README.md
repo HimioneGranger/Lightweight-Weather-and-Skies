@@ -28,9 +28,19 @@ LWS draws the dust. The FireRed preview renderer supplies the enclosed cave, inc
 
 Gen 3 thunderstorms push rain sideways in pulses. The [weather gallery](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/tree/main/previews) lets you compare rain, blizzards and Thunder Blizzard in all five Gen 3 games and both Johto remakes. These are controlled desktop captures from one eye. The Gen 3 snow presets depend on the renderer. Ruby and Sapphire are integration demos outside the public Gen 1–3 package.
 
+## Winter in the 1.5 candidate
+
+With a compatible renderer, snow builds into raised drifts and footsteps leave paired sneaker prints. At full intensity, a blizzard or thunder blizzard builds cover twice as fast as ordinary snow. A verified route connection can carry the trail into the next map.
+
+- [Gen 3 renderers](docs/SNOW_SURFACES.md) can coat roofs, tree crowns, fence rails and signs. Real landing and takeoff events can shake snow loose. A bird taking off from snowy ground kicks up powder.
+- [HeartGold and SoulSilver](docs/HGSS.md) have an optional raised ground mesh and tracks. Existing hosts need the new renderer hooks.
+- [Frozen ponds](docs/WINTER.md) require the host to enable the ice surface and native sliding together. Without that support, water remains open.
+
+The winter features are under test. The screenshots above show earlier weather builds. The stable download is unchanged.
+
 ## HeartGold and SoulSilver preview
 
-**1.5.0-rc.2 is available from source.** HeartGold and SoulSilver use a separate [API 3 weather adapter](docs/HGSS.md). The stable 1.4.0 download above is for Gen 1–3. To build the HGSS ZIP, run `python tools/package_hgss.py --output-dir dist` in a checkout of this repository. Use a compatible HGSS renderer with G1R API 3.
+**1.5.0-rc.3 is available from source.** HeartGold and SoulSilver use a separate [API 3 weather adapter](docs/HGSS.md). The stable 1.4.0 download above is for Gen 1–3. To build the HGSS ZIP, run `python tools/package_hgss.py --output-dir dist` in a checkout of this repository. Use a compatible HGSS renderer with G1R API 3.
 
 | HeartGold · Thunder Blizzard | SoulSilver · Thunderstorm |
 | --- | --- |

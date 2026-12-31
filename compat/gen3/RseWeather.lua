@@ -33,6 +33,18 @@ for _,def in ipairs(additions)do
   State.LEVEL_LABELS[#State.LEVEL_LABELS+1]=def.label
  end
 end
+-- Preserve all three historical Hoenn weather option indices.
+for _,id in ipairs({'BLIZZARD','THUNDERSNOW'})do
+ for i,entry in ipairs(State.LEVEL_IDS)do
+  if entry==id then
+   table.remove(State.LEVEL_IDS,i)
+   local label=table.remove(State.LEVEL_LABELS,i)
+   State.LEVEL_IDS[#State.LEVEL_IDS+1]=id
+   State.LEVEL_LABELS[#State.LEVEL_LABELS+1]=label
+   break
+  end
+ end
+end
 table.sort(Types.channels)
 local ids={[0]='CLEAR',[1]='PARTLY_CLOUDY',[2]='CLEAR',[3]='RAIN_HEAVY',
  [4]='SNOW_LIGHT',[5]='STORM',[6]='FOG',[7]='ASHFALL',[8]='SANDSTORM',

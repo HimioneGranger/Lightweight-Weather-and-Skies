@@ -244,6 +244,21 @@ function mod.exports.gen3.newRainSurface(host)
   assert(host and host.collision and host.permissions, 'Gen 3 surface needs terrain access')
   return loadModule('compat/gen3/RainSurface.lua',host,hostLib)
 end
+function mod.exports.gen3.newWinter()
+  return loadModule('lib/Winter.lua')()
+end
+function mod.exports.gen3.newWinterRenderer(host)
+  local api=mod.exports.gen3
+  return loadModule('compat/gen3/WinterRenderer.lua',host,api.newSnowSurface(host),api.newSnowObjects(host))
+end
+function mod.exports.gen3.newSnowObjects(host)
+  assert(host and type(host.player)=='function','Gen 3 object snow needs player coordinates')
+  return loadModule('compat/gen3/SnowObjects.lua',host,mod.find)
+end
+function mod.exports.gen3.newSnowSurface(host)
+  assert(host and host.collision and host.permissions, 'Gen 3 snow needs terrain access')
+  return loadModule('compat/gen3/SnowSurface.lua',host,hostLib)
+end
 do local ok, lightning = pcall(loadModule, "compat/gen3/Gen3Lightning.lua", mod, loadModule, hostLib, shared); if ok then shared.lightning = lightning else mod.log:warn("gen3: Gen3Lightning not loaded: %s", tostring(lightning)) end end -- LWS 1.1.0 lightning adapters (camera, thunder valve, native gate)
 
 do local ok, discs = pcall(loadModule, "compat/gen3/Gen3SunMoon.lua", mod, loadModule, hostLib, shared); if ok then shared.sunMoon = discs else mod.log:warn("gen3: sun/moon adapter failed: %s", tostring(discs)) end end -- Packet H: paired with cheaper full per-eye stars

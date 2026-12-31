@@ -412,7 +412,8 @@ if V.questLitePrivate then
     RAIN_HEAVY = true,
     HEAVY_RAIN = true,
     STORM = true,
-    BLIZZARD = V.hgss, THUNDERSNOW = V.hgss,
+    BLIZZARD = V.hgss or (V.mod and V.mod.generation==3),
+    THUNDERSNOW = V.hgss or (V.mod and V.mod.generation==3),
     SNOW_LIGHT = true,
     STRONG_WINDS = true,
     GALE = true,
@@ -497,6 +498,24 @@ if V.questLitePrivate then
     "SNOW_LIGHT", "STRONG_WINDS", "GALE", "ASHFALL", "STORM",
     "PARTLY_CLOUDY", "MOSTLY_CLOUDY", "PARTLY_SNOW",
   }
+end
+
+-- Append the winter presets without renumbering existing saves.
+if V.questLitePrivate and Types.byId.BLIZZARD then
+  Types.PINNED[#Types.PINNED+1]="BLIZZARD"
+  Types.PINNED[#Types.PINNED+1]="THUNDERSNOW"
+  -- Keep original catalogue indices and local weather probabilities.
+  for _,id in ipairs({"BLIZZARD","THUNDERSNOW"}) do
+    local def=Types.byId[id]
+    def.natural,def.weight,def.nightWeight=false,0,0
+    for i,v in ipairs(Types.list)do
+      if v==def then table.remove(Types.list,i);break end
+    end
+    Types.list[#Types.list+1]=def
+  end
+  for i,def in ipairs(Types.list) do def.index=i end
+  Types.byId.BLIZZARD.label="BLIZZARD"
+  Types.byId.THUNDERSNOW.label="THUNDER BLIZZARD"
 end
 
 -- Every id, for config validation messages.

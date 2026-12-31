@@ -76,5 +76,17 @@ for _,kind in ipairs({'forked','anvil','rolling','cloud'})do
     previousOrder=sequence
   end
 end
+-- The snow preset must permit the same lightning with no rain channel.
+local winter=assert(loadfile(root..'/lib/QuestStorm.lua'))(V)
+modules.QuestStorm=winter
+winter.bindCamera({eye={0,40,0},focus={0,40,-100},far=5000})
+weather.id='THUNDERSNOW'
+weather.current=function()return {ch={snow=1}}end
+winter.update(1/90,weather,settings)
+assert(winter.triggerTest('forked'))
+winter.reset()
+weather.id='BLIZZARD'
+winter.update(1/90,weather,settings)
+assert(not winter.triggerTest('forked'))
 assert(total==80,'lightning profile total is not eighty')
 print('80 lightning profiles, bounded envelopes, geometry and shuffle cycles: PASS')

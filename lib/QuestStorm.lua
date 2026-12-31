@@ -378,7 +378,7 @@ function Storm.update(dt,state,settings)
   local pref=Storm.preferences()
   local definition=state and state.current and state.current()
   local rainy=definition and definition.ch and (tonumber(definition.ch.rain)or 0)>0
-  local isStorm=state and state.id=='STORM'
+  local isStorm=state and (state.id=='STORM' or state.id=='THUNDERSNOW')
   local weather=state and (isStorm or rainy) and (tonumber(state.level)or 0)>0
     and (not settings.worldWeatherEnabled or settings.worldWeatherEnabled())
   local weatherMapId=V.require('OutdoorWeatherAreas').identity(scene.mapId)

@@ -63,6 +63,8 @@ local QUEST_WEATHER = {
   RAIN_HEAVY = { rainIntensity = 0.96, rainSpeed = 1.00, rainWind = 1.00 },
   HEAVY_RAIN = { rainIntensity = 1.38, rainSpeed = 1.22, rainWind = 1.48 },
   STORM = { rainIntensity = 1.12, rainSpeed = 1.12, rainWind = 1.55 },
+  BLIZZARD = { snowIntensity = 2.2, snowSpeed = 1.1, snowWind = 3.2 },
+  THUNDERSNOW = { snowIntensity = 2.2, snowSpeed = 1.1, snowWind = 3.2 },
   SNOW_LIGHT = { snowIntensity = 0.65, snowSpeed = 0.55, snowWind = 0.65 },
   PARTLY_SNOW = { snowIntensity = 0.18, snowSpeed = 0.45, snowWind = 0.30 },
   STRONG_WINDS = { debrisIntensity = 0.55, rainWind = 1.75 },
@@ -235,6 +237,7 @@ local function buildNamespace(hostLib)
   }
 
   function W.require(name)
+    if name=='SnowSurfacePolicy' then return V.require(name) end
     if name == 'DayNight' and V._rseAtmosDayNight then return V._rseAtmosDayNight(hostLib, QUEST_WEATHER) end
     if own[name] ~= nil then
       if own[name] == false then error("circular require " .. name, 0) end

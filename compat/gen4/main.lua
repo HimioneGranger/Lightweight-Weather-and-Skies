@@ -16,6 +16,8 @@ api.types=types
 api.counts=pool.counts
 api.volume=pool.volume
 api.newCaveDust=dust.new
+api.newWinter=read("lib/Winter.lua")
+api.newSnowMesh=read("compat/gen4/SnowMesh.lua")
 local events,hooks={},{}
 api.capabilities={events=events,hooks=hooks}
 api.events={}

@@ -4,11 +4,11 @@ This experimental API 3 target is for compatible G1R renderers. The host draws t
 
 ## Build and install
 
-Run `python tools/package_hgss.py --output-dir dist` from the repository. Install **only** the resulting `LWS-HGSS-1.5.0-rc.2.zip` in an API 3 host with HGSS support. Disable the previous copy first. The Gen 1–3 build has the same mod ID and uses API 2. Never load both into the same session. The mod contains no game, save, host renderer or ROM. Supply your own game through the host.
+Run `python tools/package_hgss.py --output-dir dist` from the repository. Install **only** the resulting `LWS-HGSS-1.5.0-rc.3.zip` in an API 3 host with HGSS support. Disable the previous copy first. The Gen 1–3 build has the same mod ID and uses API 2. Never load both into the same session. The mod contains no game, save, host renderer or ROM. Supply your own game through the host.
 
 ## Host integration
 
-Read the exports for `the_world_weather_quest_lite_private` from the current session. Interface 1 exposes `types`, `nativeWeather`, `reset`, `update`, `counts`, `volume`, `newSky` and `newCaveDust`. The host decides whether a map is outdoors. Use native weather IDs 1 through 6 for light rain, heavy rain, thunderstorm, light snow, light snow and blizzard. Other IDs map to clear. Thunder Blizzard is a manual preset.
+Read the exports for `the_world_weather_quest_lite_private` from the current session. Interface 1 exposes `types`, `nativeWeather`, `reset`, `update`, `counts`, `volume`, `newSky`, `newCaveDust`, `newWinter` and `newSnowMesh`. The host decides whether a map is outdoors. Use native weather IDs 1 through 6 for light rain, heavy rain, thunderstorm, light snow, light snow and blizzard. Other IDs map to clear. Thunder Blizzard is a manual preset.
 
 ```lua
 -- Allocate once per session.
@@ -25,7 +25,7 @@ lws.volume(emitParticle) -- x, y, depth, size, isRain
 air.volume(emitDust)     -- world x, y, z, radius, opacity
 ```
 
-Cache the resulting mesh for both eyes. For the weather volume, map x around a cylinder with angle x/256 × 2π, radius 12 + (1 − depth) × 83 and height (1 − y/192) × 82. Use depth testing with depth writes off. The host owns streak tilt, fog, lightning, ground accumulation, occlusion and camera transforms. Pass a sixth argument to `update` to supply your own wind. Omit it for the built-in gusts. The weather step is capped at 50 ms.
+Cache the resulting mesh for both eyes. For the weather volume, map x around a cylinder with angle x/256 × 2π, radius 12 + (1 − depth) × 83 and height (1 − y/192) × 82. Use depth testing with depth writes off. The host owns streak tilt, fog, lightning, terrain sampling, occlusion and camera transforms. Pass a sixth argument to `update` to supply your own wind. Omit it for the built-in gusts. The weather step is capped at 50 ms.
 
 Call `reset()` on map or session changes if your host lacks those events. Also clear host meshes and the cave field at those boundaries. Stop emitting dust in menus, battles, ordinary rooms and outdoors. A cave requires an explicit host classification. Matrix membership alone cannot distinguish a cave from a building.
 
@@ -34,3 +34,25 @@ Call `reset()` on map or session changes if your host lacks those events. Also c
 The default cycle takes 24 minutes. An explicit decimal sample hour holds the clock at that instant. Use `sky.hour`, `sky.phase` and `sky.night` for lights, shadows, star visibility and the terrain. Apply `sky.mul` and `sky.add` once. `sky.palette` supplies horizon and zenith, `sky.bodies` supplies sun and moon, and `sky.stars` supplies fixed directions. The cloud deck uses `sky.mesh.v`, `sky.mesh.i`, `sky.eye`, `sky.pos`, `sky.motion`, `sky.fog` and `sky.cut`. The host uploads the shared 512 × 512 field and handles stereo projection.
 
 The API is experimental. Desktop source tests exercise independent sessions and the shared sky clock. Physical headset, controller and frame-rate qualification are pending.
+
+
+## Raised snow and tracks
+
+Read the [winter contract](WINTER.md) for session and movement events. Allocate `winter = lws.newWinter()` and `mesh = lws.newSnowMesh(love.graphics)` once. The sample callback takes integer x,z and returns the safe ground height in model units. Reject missing tiles, blocked terrain, water, steep slopes and ambiguous layers with nil. Add any renderer-specific support height exactly once.
+
+```lua
+-- Clear the optional external depth override before updating.
+frame.depth = nil
+frame.snow = lws.types.byId[id].ch.snow or 0
+frame.weather = id
+frame.depth = winter.update(dt, frame)
+mesh.prepare(frame, player, sample, winter)
+-- For each verified walk/run step, pass integer tile coordinates and
+-- mesh.heightAt(x,z) as the support to winter.step(event).
+```
+
+The 11 × 11 sliding window checks at most 12 new cells per tick. Supply a stable `frame.revision` and increment it on terrain edits. Set `frame.matrix` only for maps sharing a verified coordinate system. Passing a zero shift on a connected map preserves the trail. The one-tile margin absorbs short reversals. Both drifts and up to 24 pairs of impressions use one indexed mesh and the same depth input.
+
+Inside each eye pass, keep the terrain depth buffer bound with lequal testing. Bind the host shader, send the current depth and camera center and call `mesh.draw()` before restoring the old camera. `VertexPosition.xyz` is absolute model space with a tile centered at (16x+8, y, 16z+8). In the vertex shader add `SnowLift.x * depth` to Y and subtract the active scene center once. Use `SnowLift.y` for brightness before applying the shared tint and fog. Avoid subtracting the walk offset again. Release with `mesh.release()` and `winter.reset()` at teardown.
+
+This mesh covers ground. Elevated props, wildlife perches and ice movement require separate host integration.

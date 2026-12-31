@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0-rc.3 — Winter integration under test
+
+- Add raised snow, faster blizzard buildup and sneaker tracks for participating Gen 3 and HGSS renderers.
+- Add Gen 3 object snow and event-driven snow spills. Reuse mesh data between eyes and across verified route connections.
+- Add a bounded pond survey with a host-controlled freeze and thaw transaction. Ice travel and live bird support still require game-specific integration and testing.
+
 ## 1.5.0-rc.2 — HGSS and cave atmosphere
 
 - Add a separate HeartGold and SoulSilver API 3 package with native weather mapping, storm gusts, a shared sky clock and a host-controlled cave dust field.

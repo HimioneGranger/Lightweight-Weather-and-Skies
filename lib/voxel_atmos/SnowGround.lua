@@ -6,6 +6,7 @@ local M={};local floor,min,max=math.floor,math.min,math.max
 local function finite(n)return type(n)=='number'and n==n and math.abs(n)<10000 end
 local function get(name)local ok,value=pcall(V.require,name);return ok and value or {}end
 local Scene,State=get('Scene'),get('WeatherState')
+local policy=get('SnowSurfacePolicy')
 local patches={}
 for i=1,25 do patches[i]={ready=false,snow=0,nextProbe=0}end
 local buf={v={},n=0,cap=150}
@@ -78,7 +79,7 @@ function M.update(dt,focus,wx)
  if currentMap~=mapKey or currentRevision~=revision or present~=samplerPresent then
   reset();mapKey,revision,samplerPresent=currentMap,currentRevision,present;stats.revisionResets=stats.revisionResets+1
  end
- enabled=stats.available and State.level>0 and s.visible=='world'and s.outdoor==true and not s.indoors
+ enabled=not(policy.hasOwner and policy.hasOwner())and stats.available and State.level>0 and s.visible=='world'and s.outdoor==true and not s.indoors
   and currentMap~=nil and present and type(focus)=='table'and finite(focus[1])and finite(focus[3])
  stats.enabled=enabled and true or false
  if not enabled then
@@ -116,7 +117,7 @@ function M.update(dt,focus,wx)
  for i=1,25 do local p=patches[i]
   if p.ready then
    local snowTarget=p.water and 0 or snow
-   p.snow=approach(p.snow,snowTarget,delta/(snowTarget>p.snow and 4 or 7))
+   p.snow=approach(p.snow,snowTarget,delta/(snowTarget>p.snow and ((wx.wxId=='BLIZZARD' or wx.wxId=='THUNDERSNOW') and 2 or 4) or 7))
    if p.snow>0 then hasSnow=true end
    if p.finish and now<=p.nextProbe and p.snow>.015 then active=active+1 end
   end
@@ -167,6 +168,7 @@ local function quad(x,y,z,r,kind,a)
  buf.n=buf.n+6
 end
 function M.draw(view,beginPass,endPass)
+ if policy.hasOwner and policy.hasOwner()then return false end
  if not enabled or not(view and view.vp)or not(B and beginPass and endPass)then return false end
  if not getShader()then return false end
  if not hasSnow then stats.vertices=0;return false end
