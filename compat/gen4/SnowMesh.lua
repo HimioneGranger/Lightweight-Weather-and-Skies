@@ -38,7 +38,7 @@ return function(graphics)
   local s={samples=0,uploads=0,vertices=0,count=0,visible=false}
   local tiles,rows,dirty={},{},{}
   local x0,z0,matrix,revision,cursor,mesh,depth
-  local marks,markIndex,changed,redraw={},0,false,false
+  local marks,markIndex,firstChange,lastChange={},0
   local function clear()
     for i=1,N*N do
       local t=tiles[i]
@@ -48,7 +48,6 @@ return function(graphics)
       end
     end
     x0,z0,cursor=nil,nil,1
-    redraw=true
     s.count,s.visible=0,false
   end
   local function tile(x,z)
@@ -80,6 +79,7 @@ return function(graphics)
   end
   local function build(i)
     local t=tiles[i]
+    t.version=(t.version or 0)+1
     local k=(i-1)*V
     if not t.y then
       for j=k+1,k+V do
@@ -108,7 +108,6 @@ return function(graphics)
   end
   local function flush()
     if not next(dirty) then return end
-    redraw=true
     if not mesh then
       for i=1,groundVertices+48*stride do rows[i]={0,0,0,0,0} end
       mesh=g.newMesh(fmt,rows,"triangles","dynamic")
@@ -144,13 +143,18 @@ return function(graphics)
     return t.y+.045,h
   end
   local function stamp(x,_,z,dx,dz,age,opacity)
-    if not valid(x) or not valid(z) or x~=floor(x) or z~=floor(z) or not tile(x,z) or markIndex>=24 then return end
+    if not valid(x) or not valid(z) or x~=floor(x) or z~=floor(z) or markIndex>=24 then return end
+    local t=tile(x,z)
+    if not t then return end
     markIndex=markIndex+1
     local m=marks[markIndex] or {}
     marks[markIndex]=m
     local fade=floor(opacity*16+.5)
-    if not redraw and m.x==x and m.z==z and m.dx==dx and m.dz==dz and m.fade==fade then return end
-    changed=true
+    -- Both soles fit inside this cell. Rebuilding a distant edge cannot
+    -- change their height. Depth still animates on the GPU for both eyes.
+    if m.version==t.version and m.x==x and m.z==z and m.dx==dx and m.dz==dz and m.fade==fade then return end
+    firstChange,lastChange=firstChange or markIndex,markIndex
+    m.version=t.version
     m.x,m.z,m.dx,m.dz,m.fade=x,z,dx,dz,fade
     local k=groundVertices+(markIndex-1)*2*stride
     for side=-1,1,2 do
@@ -168,15 +172,16 @@ return function(graphics)
     end
   end
   local function tracks(w)
-    markIndex,changed=0,false
+    markIndex,firstChange=0,nil
     if w then w.footprints(stamp) end
-    if changed then
-      local n=markIndex*2*stride
-      for j=1,n do s.batch[j]=rows[groundVertices+j] end
-      mesh:setVertices(s.batch,groundVertices+1,n)
+    if firstChange then
+      local offset=groundVertices+(firstChange-1)*2*stride
+      local n=(lastChange-firstChange+1)*2*stride
+      for j=1,n do s.batch[j]=rows[offset+j] end
+      mesh:setVertices(s.batch,offset+1,n)
       s.uploads,s.vertices=s.uploads+1,s.vertices+n
     end
-    if markIndex~=s.tracks or redraw then
+    if markIndex~=s.tracks then
       mesh:setDrawRange(1,groundIndices+markIndex*6*#outline)
     end
     s.tracks,redraw=markIndex,false

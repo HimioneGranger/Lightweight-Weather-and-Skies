@@ -77,6 +77,17 @@ for _,api in ipairs({a,b})do
   local before=uploads
   for i=1,100 do s.prepare(f,p,sample,w);s.draw();s.draw() end
   assert(uploads==before)
+  local sent=vertices
+  assert(w.step({token=8,x=5,y=0,z=6,kind='walk',grounded=true,facing='right'}))
+  s.prepare(f,p,sample,w)
+  assert(s.tracks==2 and vertices-sent==24 and rows[3050][5]<.6)
+  -- Only the step whose shading changed should transfer.
+  local function pair(emit)
+    emit(4,0,6,0,-1,10,.5)
+    emit(5,0,6,1,0,1,1)
+  end
+  s.prepare(f,p,sample,{footprints=pair})
+  assert(vertices-sent==48 and rows[3026][5]>.6 and rows[3050][5]<.6)
   w.reset();s.prepare(f,p,sample,w);assert(s.tracks==0)
   f.revision=2;tick(1)
   assert(reads==144 and s.count<=12)
