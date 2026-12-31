@@ -8,7 +8,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
     "lib/Types.lua", "lib/Particles.lua", "lib/TimeOfDay.lua",
-    "lib/CelestialSim.lua", "lib/CaveDust.lua", "lib/Winter.lua", "compat/gen4/Catalog.lua", "compat/gen4/SnowMesh.lua",
+    "lib/CelestialSim.lua", "lib/CaveDust.lua", "lib/Winter.lua", "compat/gen4/Catalog.lua", "compat/gen4/SnowMesh.lua", "compat/gen4/TreeSnow.lua",
     "compat/CloudLightSource.lua", "compat/CloudSpace.lua", "compat/CloudsSource.lua",
     "compat/CloudShader.glsl", "compat/gen3/assets/cloud_field_512.rgba8",
     "docs/HGSS.md", "docs/WINTER.md", "THIRD_PARTY_NOTICES.md",

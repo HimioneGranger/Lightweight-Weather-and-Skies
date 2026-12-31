@@ -13,6 +13,10 @@ local function start(game)
   return host.exports,handlers
 end
 local a,event=start("heartgold")
+local sample=string.char(23,125,31,255,103,64,22,255,0,180,0,0)
+assert(a.treeSnow(sample,1,3,0)==sample)
+local coat=a.treeSnow(sample,1,3,1)
+assert(coat:byte(1)>150 and coat:sub(4)==sample:sub(4))
 local b=start("soulsilver")
 for _,api in ipairs({a,b})do
   local w=api.newWinter()

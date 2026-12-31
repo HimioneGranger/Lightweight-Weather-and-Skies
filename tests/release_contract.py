@@ -21,7 +21,7 @@ def require(relative: str, *needles: str) -> None:
 
 
 manifest = json.loads(text("manifest.json"))
-assert manifest["version"] == "1.5.0-rc.3"
+assert manifest["version"] == "1.5.0"
 hgss = json.loads(text("compat/gen4/manifest.json"))
 assert hgss["version"] == manifest["version"]
 assert hgss["api"] == 3 and manifest["api"] == 2

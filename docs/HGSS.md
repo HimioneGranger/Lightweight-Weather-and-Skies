@@ -4,7 +4,7 @@ This experimental API 3 target is for compatible G1R renderers. The host draws t
 
 ## Build and install
 
-Run `python tools/package_hgss.py --output-dir dist` from the repository. Install **only** the resulting `LWS-HGSS-1.5.0-rc.3.zip` in an API 3 host with HGSS support. Disable the previous copy first. The Gen 1–3 build has the same mod ID and uses API 2. Never load both into the same session. The mod contains no game, save, host renderer or ROM. Supply your own game through the host.
+Run `python tools/package_hgss.py --output-dir dist` from the repository. Install **only** the resulting `LWS-HGSS-1.5.0.zip` in an API 3 host with HGSS support. Disable the previous copy first. The Gen 1–3 build has the same mod ID and uses API 2. Never load both into the same session. The mod contains no game, save, host renderer or ROM. Supply your own game through the host.
 
 ## Host integration
 
@@ -60,3 +60,9 @@ Inside each eye pass, keep the terrain depth buffer bound with lequal testing. B
 Adjacent cells share edge and corner heights. To conceal the edge of the moving window, taper both lift and opacity using horizontal distance from the shared camera center before the eye offset. Reach zero before four tiles and use the same falloff for the prints. Fade the last strip of low snow into the original terrain using world coordinates so the pattern stays fixed during head turns.
 
 This mesh covers ground. Elevated props, wildlife perches and ice movement require separate host integration.
+
+## Tree coverage
+
+Call `api.treeSnow(rgba,width,height,depth)` only for a tree sprite, using the original RGBA8 bytes and a snow depth from 0 to 1. Cache the resulting pixels by pose and depth band for both eyes. At zero depth restore the original image. Keep the original object, collision, Cut and harvest handling. The helper preserves alpha and leaves brown bark alone.
+
+For custom 3D trees, use the same winter depth for every instance and distance model. Derive the receiving weight from the original crown height before wind animation. Exclude bark by material or a trunk mask. A distant tree card can use leaf UVs on its top edge, so do not exclude that edge by texture row alone. Apply snow before scene lighting and fog. The host supplies the meshes, materials and rendering.

@@ -2,7 +2,7 @@
 
 Watch a storm roll across Kanto, follow it into the next route, then come back after the rain to see the last puddles dry.
 
-**[Download stable 1.4.0 for Gen 1–3](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/releases/tag/v1.4.0)** · [Installation](#install-and-use) · [Release notes](release-review/RELEASE-1.4.0.md) · [Renderer API](docs/RENDERER_API.md)
+**[Download LWS 1.5.0](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/releases/tag/v1.5.0)** · [Installation](#install-and-use) · [Release notes](release-review/RELEASE-1.5.0.md) · [Renderer API](docs/RENDERER_API.md)
 
 ## Inside Mt. Moon
 
@@ -28,7 +28,7 @@ LWS draws the dust. The FireRed preview renderer supplies the enclosed cave, inc
 
 Gen 3 thunderstorms push rain sideways in pulses. The [weather gallery](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/tree/main/previews) lets you compare rain, blizzards and Thunder Blizzard in all five Gen 3 games and both Johto remakes. These are controlled desktop captures from one eye. The Gen 3 snow presets depend on the renderer. Ruby and Sapphire are integration demos outside the public Gen 1–3 package.
 
-## Winter in the 1.5 candidate
+## Winter in 1.5
 
 With a compatible renderer, snow builds into raised drifts and footsteps leave paired sneaker prints. At full intensity, a blizzard or thunder blizzard builds cover twice as fast as ordinary snow. A verified route connection can carry the trail into the next map.
 
@@ -36,17 +36,23 @@ With a compatible renderer, snow builds into raised drifts and footsteps leave p
 - [HeartGold and SoulSilver](docs/HGSS.md) have an optional raised ground mesh and tracks. Existing hosts need the new renderer hooks.
 - [Frozen ponds](docs/WINTER.md) require the host to enable the ice surface and native sliding together. Without that support, water remains open.
 
-The winter features are under test. The screenshots above show earlier weather builds. The stable download is unchanged.
+| HeartGold · Viridian Forest | SoulSilver · Snow on a cuttable sapling |
+| --- | --- |
+| ![Walk between snowy crowns in tall grass](previews/HeartGold-Viridian.gif) | ![Snow rests on the leaves of a small tree beside the stairs](previews/SoulSilver-Sapling.gif) |
+| **HeartGold · New Bark Town roofs** | **SoulSilver · Fence rails and posts** |
+| ![Snow follows the sloping roofs in New Bark Town](previews/HeartGold-Roofs.gif) | ![Snow on fence rails and posts beside a flower bed](previews/SoulSilver-Fences.gif) |
 
-## HeartGold and SoulSilver preview
+These desktop previews start with deep snow in a development renderer. The host supplies the models and draws snow on scenery. The GIFs show one eye with hands hidden.
 
-**1.5.0-rc.3 is available from source.** HeartGold and SoulSilver use a separate [API 3 weather adapter](docs/HGSS.md). The stable 1.4.0 download above is for Gen 1–3. To build the HGSS ZIP, run `python tools/package_hgss.py --output-dir dist` in a checkout of this repository. Use a compatible HGSS renderer with G1R API 3.
+## HeartGold and SoulSilver
+
+Choose **LWS-HGSS-1.5.0.zip** for a compatible [HGSS API 3 renderer](docs/HGSS.md). Gen 1–3 uses **Lightweight-Weather-and-Skies-1.5.0.zip** for API 2. Install only one package per host.
 
 | HeartGold · Thunder Blizzard | SoulSilver · Thunderstorm |
 | --- | --- |
 | ![Wind drives snow through Violet City during a thunder blizzard](media/hg-thunder-blizzard.gif) | ![Rain sweeps across Violet City in gusts](media/ss-rainstorm.gif) |
 
-HGSS follows native rain, thunderstorms, snow and blizzards. A host can also select Thunder Blizzard and draw dust in caves it identifies. One clock drives sky color, cloud lighting and the day-to-night blend. The renderer supplies visibility, lightning, terrain lighting and stereo projection. Headset validation of this candidate is pending.
+HGSS follows native rain, thunderstorms, snow and blizzards. A host can also select Thunder Blizzard and draw dust in caves it identifies. One clock drives sky color, cloud lighting and the day-to-night blend. The renderer supplies visibility, lightning, terrain lighting and stereo projection. Headset validation of this release is pending.
 
 ## Rain on water and land
 
