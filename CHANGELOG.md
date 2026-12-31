@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0-rc.2 — HGSS and cave atmosphere
+
+- Add a separate HeartGold and SoulSilver API 3 package with native weather mapping, storm gusts, a shared sky clock and a host-controlled cave dust field.
+- Add depth-tested dust in recognized Gen 3 caves on compatible 3D hosts. Lite mode uses up to 48 motes and full mode uses up to 96. Hosts can disable the pass with `mod.exports.caveDust = false`.
+- Match Gen 3 storm streaks to the evolving wind and speed up visibility checks while preserving the stereo margin. Keep ordinary rain settings and particle budgets.
+- Desktop checks cover the API, room filters and stereo mesh reuse. Quest testing is pending.
+
 ## 1.4.0 — Storms and rain surfaces
 
 - Darker storm clouds, stronger rain streaks and a louder storm rain loop on Quest. Keep the existing particle budget and lightning cadence.

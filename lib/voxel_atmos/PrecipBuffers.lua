@@ -206,7 +206,16 @@ function B.visibleSphere(x,y,z,r)
   stats.cullTests=stats.cullTests+1
   -- Pad for geometry shared by the nearby second eye.
   r=r+B.eyeReuseDistance
-  for i=1,6 do local p=planes[i];if p[1]*x+p[2]*y+p[3]*z+p[4]<-r then stats.cullRejected=stats.cullRejected+1;return false end end
+  local a,b,c,d,e,f=planes[1],planes[2],planes[3],planes[4],planes[5],planes[6]
+  if a[1]*x+a[2]*y+a[3]*z+a[4]<-r or
+     b[1]*x+b[2]*y+b[3]*z+b[4]<-r or
+     c[1]*x+c[2]*y+c[3]*z+c[4]<-r or
+     d[1]*x+d[2]*y+d[3]*z+d[4]<-r or
+     e[1]*x+e[2]*y+e[3]*z+e[4]<-r or
+     f[1]*x+f[2]*y+f[3]*z+f[4]<-r then
+    stats.cullRejected=stats.cullRejected+1
+    return false
+  end
   return true
 end
 return B

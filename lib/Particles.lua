@@ -409,6 +409,8 @@ function P.update(dt, ch, budget, wind, camX, camY, splashesOn, snowHidden)
   -- Realistic flake fall: slower base, layered sine sway (not straight down)
   local sfall = 28 * (ch.snowSpeed or 1) * px
   local sdrift = math.max(0.35, ch.snowDrift or 0.55)
+  local margin = 0.2 * rect.w
+  local span = rect.w + margin * 2
   for i = 1, snow.active do
     local depth = snow.dp[i] or 0.5
     snow.ph[i] = snow.ph[i] + dt * (0.42 + snow.sw[i] * 0.55 + depth * 0.12)
@@ -419,8 +421,6 @@ function P.update(dt, ch, budget, wind, camX, camY, splashesOn, snowHidden)
     local ny = snow.y[i] + sfall * snow.vs[i] * dt * (0.88 + depth * 0.22)
     local nx = snow.x[i] + (sway + wind * px * (0.35 + depth * 0.35)) * dt
     -- Panoramic wrap around the view (do not despawn at left/right edges)
-    local margin = 0.2 * rect.w
-    local span = rect.w + margin * 2
     if nx < -margin then
       nx = nx + span
     elseif nx > rect.w + margin then
@@ -713,6 +713,14 @@ function P.reset()
   rain.active, snow.active, grain.active = 0, 0, 0
   for i = 1, splash.n do splash.t[i] = -1 end
   for i = 1, wetGround.n do wetGround.t[i] = -1 end
+end
+
+-- A renderer may project this shared volume into both eyes. Never tick here.
+function P.volume(emit)
+  for i=1,rain.active do emit(rain.x[i],rain.y[i],rain.dp[i],rain.ls[i],true) end
+  for i=1,snow.active do
+    emit(snow.x[i],snow.y[i]*rect.h/snow.pathH[i],snow.dp[i],snow.sz[i],false)
+  end
 end
 
 return P

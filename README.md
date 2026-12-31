@@ -2,7 +2,27 @@
 
 Watch a storm roll across Kanto, follow it into the next route, then come back after the rain to see the last puddles dry.
 
-**[Download 1.4.0](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/releases/tag/v1.4.0)** · [Installation](#install-and-use) · [Release notes](release-review/RELEASE-1.4.0.md) · [Renderer API](docs/RENDERER_API.md)
+**[Download stable 1.4.0 for Gen 1–3](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/releases/tag/v1.4.0)** · [Installation](#install-and-use) · [Release notes](release-review/RELEASE-1.4.0.md) · [Renderer API](docs/RENDERER_API.md)
+
+## HeartGold and SoulSilver preview
+
+**1.5.0-rc.2 is available from source.** HeartGold and SoulSilver use a separate [API 3 weather adapter](docs/HGSS.md). The stable 1.4.0 download above is for Gen 1–3. To build the HGSS ZIP, run `python tools/package_hgss.py --output-dir dist` in a checkout of this repository. Use a compatible HGSS renderer with G1R API 3.
+
+| HeartGold · Thunder Blizzard | SoulSilver · Thunderstorm |
+| --- | --- |
+| ![Wind drives snow through Violet City during a thunder blizzard](media/hg-thunder-blizzard.gif) | ![Rain sweeps across Violet City in gusts](media/ss-rainstorm.gif) |
+
+HGSS follows native rain, thunderstorms, snow and blizzards. A host can also select Thunder Blizzard. One clock drives sky color, cloud lighting and the day-to-night blend. The renderer supplies visibility, lightning, terrain lighting and stereo projection.
+
+## Gusts above ground, drifting dust below
+
+| FireRed · Pewter City | FireRed · Mt. Moon |
+| --- | --- |
+| ![Thunderstorm gusts tilt the rain in Pewter City](media/fr-gusts.gif) | ![Soft specks drift slowly past the rocks in Mt. Moon](media/mt-moon-dust.gif) |
+
+Gen 3 thunderstorms push rain sideways in pulses. Inside recognized caves, a few warm dust motes drift past nearby rock faces. Walls hide the particles behind them. Both eyes use the same dust positions. Ordinary buildings stay clear. The [HGSS adapter](docs/HGSS.md) also exposes the dust field for hosts that identify caves.
+
+These four clips show controlled desktop integrations, one eye at a time. The hosts supply the maps, models and camera. The public adapters have separate source tests. Headset validation of this candidate is pending.
 
 ## Rain on water and land
 
@@ -150,7 +170,9 @@ Expand a preview to play its GIF. The anvil and ground previews were captured fr
 
 Back up your save. Import the versioned mod ZIP from the release assets, enable it and restart. Replace the older copy and disable conflicting weather systems. If your host bundles LWS, use its matching app update. To roll back, disable this version and restore the previous one.
 
-The LWS download is one ZIP, but Battle Art and the Quest bridge remain separate host dependencies—they are not bundled into LWS. Do not use a private Gen 2 Lab APK as the public mod download.
+For Gen 1–3, use the API 2 ZIP. For HeartGold and SoulSilver, follow the [HGSS setup guide](docs/HGSS.md) and use only the separate API 3 ZIP. Both targets share a mod ID.
+
+Battle Art and the Quest bridge remain separate host dependencies—they are not bundled into LWS. Do not use a private Gen 2 Lab APK as the public mod download.
 
 ### Compatibility and release status
 
@@ -162,6 +184,7 @@ The compatibility reports below refer to specific host versions. The 1.4.0 deskt
 | Gen 1 on standalone Quest | Compatible Battle Art plus `BATTLE_ART_QUEST_COMPAT` | Main 1.0 track. The owner accepted the private RC Lab visual and audio checks. The final cloud-spacing adjustment was tested on PC, not separately viewed on Quest; the public ZIP is a separate artifact. |
 | Gen 2 on standalone Quest | Compatible Gen 2 Battle Art plus its Quest bridge | Beta. Clouds and general weather were reported working in private Lab 34; weather and lightning need more on-device feedback. Gen 2 performance was not measured for this release. |
 | Gen 3 on FireRed, LeafGreen and Emerald | Compatible Gen 3 renderer and weather bridge | The rain adapter was exercised in FireRed and Emerald on desktop. LeafGreen and physical devices need separate verification. |
+| Gen 4 on HeartGold and SoulSilver | Compatible HGSS renderer and [API 3 build](docs/HGSS.md) | Experimental. Desktop integration previews and separate API tests for both games. Other DS games are unverified. |
 | Android phone/tablet, non-VR | Compatible Battle Art with the companion-integrity fix | Alpha. Earlier S24 testing uncovered compatibility issues; report device/version and a clip if something does not render. |
 
 Quest routing activates only when the standalone bridge is detected. Android by itself does not select the Quest path. PCVR and unrelated renderers are not claimed.

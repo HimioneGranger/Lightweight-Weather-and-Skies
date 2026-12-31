@@ -77,7 +77,7 @@ local function upload(rain,n)
   for i=1,n do
     local row=rows[i]
     row[1],row[2],row[3],row[4]=rain.x[i],rain.y[i],rain.z[i],rain.size[i]
-    row[5],row[6],row[7]=rain.vx[i],rain.vy[i],rain.vz[i]
+    row[5],row[6],row[7]=rain.vx[i]+(rain.gx or 0),rain.vy[i]*(rain.scale or 1),rain.vz[i]+(rain.gz or 0)
     local life=rain.life[i]/math.max(0.05,rain.maxLife[i])
     local opacity=rain.a[i]
     if life<0.08 then opacity=opacity*(life/0.08) end

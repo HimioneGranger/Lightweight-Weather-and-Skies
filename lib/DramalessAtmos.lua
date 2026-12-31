@@ -1111,6 +1111,35 @@ local function drawInScene(skyOnly)
   local skyEnabled = fullSky()
   if not skyEnabled then restoreShear() end
   local tier = perfCache.tier
+  -- Underground air is separate from precipitation. Never enable outdoor
+  -- weather in a room. Only draw inside the protected late eye pass.
+  if mod.generation==3 and not skyOnly then
+    Atmos._dustScene=Atmos._dustScene or V.require('Scene')
+    local now=Atmos._dustScene.now
+    if now and now.indoors and not now.outdoor and now.visible=='world'
+        and tier~='off' and mod.exports.caveDust~=false and now.mapId then
+      if Atmos._dustRoom~=now.mapId or Atmos._dustCave~=now.cave
+          or Atmos._dustEnvironment~=now.environment then
+        local dust=Atmos._dustLibrary or chunkFor('lib/CaveDust.lua')()
+        Atmos._dustLibrary=dust
+        Atmos._dustEnvironment=now.environment
+        Atmos._isCave=dust.isCave(now)
+        Atmos._dustRoom,Atmos._dustCave=now.mapId,now.cave
+        if Atmos._isCave and not Atmos._dustPass then
+          Atmos._dustPass=chunkFor('lib/voxel_atmos/CavePass.lua')(dust)
+        end
+      end
+      if Atmos._isCave and Atmos._dustSettingsTick~=Atmos._updateSerial then
+        Atmos._dustEnabled=skySettings.worldWeatherEnabled()
+        Atmos._dustSettingsTick=Atmos._updateSerial
+      end
+      if Atmos._isCave and Atmos._dustEnabled then
+        Atmos._dustPass.draw(Atmos._Voxel3D,now,Atmos._updateSerial,Atmos._updateDelta,tier)
+        return
+      end
+    end
+    if Atmos._dustPass and Atmos._dustPass.count>0 then Atmos._dustPass.reset() end
+  end
   if perfCache.hoist then
     if perfCache.frameOnce == true then return drawInSceneOnce(skyOnly, tier, skyEnabled) end
     return drawInSceneFast(skyOnly, tier, skyEnabled)

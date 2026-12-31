@@ -412,6 +412,7 @@ if V.questLitePrivate then
     RAIN_HEAVY = true,
     HEAVY_RAIN = true,
     STORM = true,
+    BLIZZARD = V.hgss, THUNDERSNOW = V.hgss,
     SNOW_LIGHT = true,
     STRONG_WINDS = true,
     GALE = true,

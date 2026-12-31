@@ -1,0 +1,16 @@
+{
+  "id": "the_world_weather_quest_lite_private",
+  "name": "Lightweight Weather & Skies · HGSS",
+  "api": 3,
+  "version": "1.5.0-rc.2",
+  "games": ["heartgold", "soulsilver"],
+  "entry": "main.lua",
+  "game_version": ">=0.4.27 <1.0.0",
+  "category": "GRAPHICS",
+  "profile": "content",
+  "priority": 5,
+  "dependencies": [],
+  "conflicts": ["the_world", "weather_fx"],
+  "experimental": true,
+  "description": "Weather simulation and shared sky for compatible HeartGold and SoulSilver renderers. Requires a host that draws the exported data."
+}

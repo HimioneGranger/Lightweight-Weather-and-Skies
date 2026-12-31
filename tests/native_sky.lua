@@ -43,6 +43,10 @@ for _,id in ipairs{'BATTLE_ART_VOXEL_FORK','BATTLE_ART_VOXEL_GEN2','FRLG_VOXEL'}
   local perf={hoist=mode~='legacy',tier='full',frameOnce=mode=='once',frameSerial=0,tickSerial=0}
   local owner={path='weather',exports={questPerf=perf,rendererReady=function()return true end,activeWeatherHost=function()return host,id end},log={warn=function()end}}
   owner.read=function(_,p)
+   if p=='lib/CaveDust.lua' or p=='lib/voxel_atmos/CavePass.lua' then
+    local f=assert(io.open(root..'/'..p,'rb'))
+    local data=f:read('*a');f:close();return data
+   end
    if p:find('CinematicAtmos',1,true)then return'return{frame=function()return{weather={}}end,update=function()end}'end
    if p:find('WorldPrecip',1,true)then return'return{update=function()end,draw=function()TEST_NATIVE_RAIN()end}'end
    return'return{}'
@@ -51,7 +55,7 @@ for _,id in ipairs{'BATTLE_ART_VOXEL_FORK','BATTLE_ART_VOXEL_GEN2','FRLG_VOXEL'}
   local scene={now={outdoor=true,visible='world',mapId='A'}}
   local V={mod=owner,path='weather',questLitePrivate=true}
   V.require=function(n)
-   if n=='Settings'then return{lwsSkyEnabled=function()return full end}end
+   if n=='Settings'then return{lwsSkyEnabled=function()return full end,worldWeatherEnabled=function()return true end}end
    if n=='Scene'then return scene end
    if n=='TimeOfDay'then return{hour=12,isNight=function()return false end}end
    if n=='Gen2VoxelClouds'then return{new=function()return{update=function()end,draw=function()count.cloud=count.cloud+1;return true end}end}end
@@ -84,6 +88,29 @@ for _,id in ipairs{'BATTLE_ART_VOXEL_FORK','BATTLE_ART_VOXEL_GEN2','FRLG_VOXEL'}
   check(seenBody==nativeBody and sky.discImage()=='native-image','native forwards original body/image')
   full=true;frame();check(count.body>body and count.stars>stars,'switch back restores full sky')
   shadow.KX,shadow.KZ=11,13;full=false;frame()
+  if id=='FRLG_VOXEL' then
+   owner.generation=3
+   local g=love.graphics
+   local draws,uploads=0,0
+   local function noop() end
+   g.newShader=function()return{send=noop}end
+   g.newMesh=function()return{setVertexMap=noop,setDrawRange=noop,
+    setVertices=function()uploads=uploads+1 end}end
+   g.setMeshCullMode=noop
+   g.draw=function()draws=draws+1 end
+   local oldRain=count.rain
+   scene.now={mapId='MT_MOON_1F',visible='world',indoors=true,outdoor=false}
+   frame()
+   voxel.endScene()
+   check(draws==2 and uploads==1 and oldRain==count.rain,A._lastDrawError or 'cave stereo '..mode)
+   scene.now.mapId='PEWTER_CITY_GYM'
+   frame()
+   check(draws==2 and A._dustPass.count==0,'no lingering dust in gym')
+   scene.now.mapId='MT_MOON_1F'
+   owner.exports.caveDust=false
+   frame()
+   check(draws==2,'disabled cave dust')
+  end
   check(shadow.KX==11 and shadow.KZ==13,'newer host shadow writes never clobbered')
  end
 end

@@ -424,6 +424,11 @@ local function spawnRainAt(i, px, py, pz, intensity, windX, windZ, rainFloor)
   local y0 = py + 18 + layerT * 95
   local ySpan = 45 + layerT * 120
   rain.y[i] = y0 + random() * ySpan
+  if rain.gx~=0 or rain.gz~=0 then
+    local lead=min(.95,(rain.y[i]-py)/155)
+    rain.x[i]=rain.x[i]-lead*rain.gx
+    rain.z[i]=rain.z[i]-lead*rain.gz
+  end
   local fall = -(48 + random() * 42) * (0.65 + near * 0.40) * (0.80 + intensity * 0.28)
   local wv = 0.65 + random() * 0.7
   rain.vx[i] = windX * (10 + random() * 14) * wv + (random() - 0.5) * 3.5
@@ -667,7 +672,19 @@ function WP.update(dt, focus, weather, rainHeightBound, x0, z0, x1, z1)
   if snowI > 0 then
     windS = tonumber(weather and weather.snowWind) or windS
   end
-  -- World wind along XZ (fixed axes — not camera relative)
+  -- Track the front once per tick in world space. Ordinary rain keeps its original motion.
+  local stormWind = V.questLitePrivate and V.mod and V.mod.generation==3 and
+    (wxId=='STORM' or wxId=='HEAVY_RAIN')
+  rain.gx,rain.gz,rain.scale=0,0,1
+  if stormWind then
+    local pulse=.5+.5*sin(simTime*2.16+.64*sin(simTime*.93))
+    local surge=20+3.2*(1+8.8*pulse*pulse)
+    local shear=6*sin(simTime*3.42)
+    local dx,dz=weather.windX or .70710678,weather.windZ or .70710678
+    local strength=min(1,max(0,rainI/1.12))*1.41421356
+    rain.gx=strength*(surge*dx-shear*dz)
+    rain.gz=strength*(surge*dz+shear*dx)
+  end
   local windX = 0.55 * windS
   local windZ = 0.25 * windS
   if weather and weather.windX and weather.windZ then
@@ -725,15 +742,17 @@ function WP.update(dt, focus, weather, rainHeightBound, x0, z0, x1, z1)
   -- keeps ordinary rain visibly moving and preserves each storm profile's
   -- relative pace. This changes no particle budgets or draw geometry.
   local fallScale = 1.50 * max(0.5, min(1.5, tonumber(weather and weather.rainSpeed) or 1.0))
+  if stormWind then rain.scale=fallScale end
+  local gx,gz=rain.gx,rain.gz
   for i = 1, wantRain do
     if rx[i] == 0 and ry[i] == 0 and rz[i] == 0 and rlife[i] == 0 then
       spawnRainAt(i, px, py, pz, rainI, windX, windZ, rainFloor)
     end
     rlife[i] = rlife[i] + dt
     -- Integrate independent velocity (world axes only)
-    rx[i] = rx[i] + rvx[i] * dt
+    rx[i] = rx[i] + (rvx[i]+gx) * dt
     ry[i] = ry[i] + rvy[i] * dt * fallScale
-    rz[i] = rz[i] + rvz[i] * dt
+    rz[i] = rz[i] + (rvz[i]+gz) * dt
     -- Mild gravity reinforcement (per-drop variation already in vy)
     rvy[i] = rvy[i] - (18 + (rseed[i] or 0) * 8) * dt
     local surface
@@ -1188,7 +1207,7 @@ local function drawRainStreaks(Voxel3D)
       local rl = sqrt(rx * rx + rz * rz)
       if rl < 1e-4 then rx, rz = 1, 0 else rx, rz = rx / rl, rz / rl end
       -- Rain streak along velocity
-      local vx, vy, vz = avx[i], avy[i], avz[i]
+      local vx, vy, vz = avx[i]+rain.gx, avy[i]*rain.scale, avz[i]+rain.gz
       local vl = sqrt(vx * vx + vy * vy + vz * vz)
       if vl < 1e-3 then vx, vy, vz = 0, -1, 0 else vx, vy, vz = vx / vl, vy / vl, vz / vl end
       local len = size * 2.8

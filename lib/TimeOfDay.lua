@@ -308,6 +308,7 @@ function TOD.grade(indoors)
   -- smoothstep, so an anchor is a plateau rather than a corner
   into = into * into * (3 - 2 * math.max(0, math.min(1, into)))
 
+  TOD.nightWeight = lerp(prev.id=="NITE" and 1 or 0, next_.id=="NITE" and 1 or 0, into)
   local mr = lerp(prev.mul[1], next_.mul[1], into)
   local mg = lerp(prev.mul[2], next_.mul[2], into)
   local mb = lerp(prev.mul[3], next_.mul[3], into)

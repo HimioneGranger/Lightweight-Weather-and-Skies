@@ -9,7 +9,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 archive = Path(sys.argv[1]).resolve()
-baseline = 'c9fbf376d883e5cba297c3955ab6b480bbf9d50d' # public v1.3.1
+baseline = 'e4e24ba23de769a4b21316f67133941f37f19549' # public v1.4.0
 def git(*args):
     return subprocess.check_output(['git', '-C', str(root), *args]).decode().strip()
 
@@ -26,7 +26,8 @@ with zipfile.ZipFile(archive) as bundle:
         assert bundle.read(name) == path.read_bytes(), 'Source mismatch: '+name
         assert not name.startswith(('tools/', 'tests/', '.git/')), 'Development file included'
     manifest = json.loads(bundle.read('manifest.json'))
-    assert manifest['version'] == '1.4.0'
+    assert manifest['version'] == '1.5.0-rc.2'
+    assert manifest['api'] == 2 and not any(k.startswith('compat/gen4/') for k in expected)
     assert manifest['games'] == ['gen1', 'gen2', 'firered', 'leafgreen', 'emerald']
     assert 'docs/RENDERER_API.md' in expected and 'examples/renderer_api_v1.lua' in expected
     assert {'release-review/RELEASE-1.3.0.md','release-review/RELEASE-1.3.1.md','release-review/RELEASE-1.3.2.md','release-review/RELEASE-1.4.0.md'} <= set(expected)
@@ -35,17 +36,18 @@ with zipfile.ZipFile(archive) as bundle:
 runtime = git('diff', '--name-only', baseline, 'HEAD', '--', 'lib', 'compat',
               'bootstrap', 'main.lua', 'weather_main.lua').splitlines()
 assert set(runtime) == {
-    'compat/gen3/Gen3World.lua',
-    'compat/gen3/Gen3SkyRse.lua',
-    'lib/QuestStormFront.lua',
-    'lib/QuestStorm.lua',
-    'lib/Audio.lua',
+    'compat/gen4/Catalog.lua',
+    'compat/gen4/main.lua',
+    'compat/gen4/manifest.json',
+    'lib/CaveDust.lua',
+    'lib/DramalessAtmos.lua',
+    'lib/Particles.lua',
+    'lib/TimeOfDay.lua',
+    'lib/Types.lua',
+    'lib/voxel_atmos/CavePass.lua',
+    'lib/voxel_atmos/PrecipBuffers.lua',
+    'lib/voxel_atmos/RainInstances.lua',
     'lib/voxel_atmos/WorldPrecip.lua',
-    'compat/CloudShader.glsl',
-    'compat/CloudsSource.lua',
-    'compat/gen3/Gen3CloudAsset.lua',
-    'compat/gen3/Gen3Host.lua',
-    'compat/gen3/RainSurface.lua',
 }, runtime
 assert not git('diff', '--name-only', baseline, 'HEAD', '--', 'assets',
                'SOURCE_PROVENANCE.json', 'THIRD_PARTY_NOTICES.md',

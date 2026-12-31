@@ -42,7 +42,8 @@ def sha256(path: Path) -> str:
 def release_files() -> list[Path]:
     files = [ROOT / name for name in ROOT_FILES]
     for directory in ROOT_DIRS:
-        files.extend(path for path in (ROOT / directory).rglob("*") if path.is_file())
+        files.extend(path for path in (ROOT / directory).rglob("*") if path.is_file()
+                     and (ROOT / "compat/gen4") not in path.parents)
     files = sorted(set(files), key=lambda path: path.relative_to(ROOT).as_posix())
     missing = [str(path.relative_to(ROOT)) for path in files if not path.exists()]
     if missing:
@@ -84,7 +85,7 @@ def main() -> int:
         "fileCount": len(files),
         "status": "PACKAGE CREATED; EXACT-ARTIFACT AUDIT AND PUBLICATION READBACK REQUIRED",
         "openChecks": [
-            "1.4.0 storms and surface adapter, native-sky and public Renderer API pass source/mock regressions; fresh exact-candidate GPU/stereo/headset and real third-party backend qualification pending",
+            "Gen 3 cave air, storms and surface adapter, native-sky and public Renderer API pass source/mock regressions; fresh exact-candidate GPU/stereo/headset and real third-party backend qualification pending",
             "owner reports successful Quest2 testing and approved publication2026-10-22; this is not a benchmark or exhaustive exact-source host qualification",
             "Gen1/2 source regressions are separate from physical headset testing",
             "sun/moon synchronized shadows require matching host-renderer integration, not just this weather ZIP",
@@ -99,6 +100,7 @@ def main() -> int:
             "FOREST_SAVANNAH_CLIMATES.md",
             "tests/",
             "tools/",
+            "compat/gen4/",
         ],
         "files": names,
     }
