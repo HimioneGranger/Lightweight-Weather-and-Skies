@@ -94,6 +94,24 @@ for _,api in ipairs({a,b})do
   f.blocked=true;assert(s.prepare(f,p,sample)==0 and s.draw()==0)
   f.blocked=false;f.outdoor=false;s.prepare(f,p,sample)
   s.release();s.release();assert(freed==1 and s.draw()==0)
+  -- Mixed coverage must meet on all four vertices at a shared corner.
+  local function mixed(x,z)
+    if x==4 and z==6 then return 0,.7 end
+    if x==5 and z==6 then return 0,.5 end
+    return 0
+  end
+  f.revision,f.outdoor,f.blocked,f.depth=3,true,false,.8
+  for _=1,11 do s.prepare(f,p,mixed) end
+  local function at(x,z,i,j)
+    return rows[((z%11)*11+x%11)*25+j*5+i+1][4]
+  end
+  for j=0,4 do
+    assert(math.abs(at(4,6,4,j)-at(5,6,0,j))<1e-6)
+    assert(math.abs(at(4,6,j,4)-at(4,7,j,0))<1e-6)
+  end
+  assert(math.abs(at(4,6,4,4)-at(5,7,0,0))<1e-6)
+  assert(math.abs(s.heightAt(4,6)-.045-(h-.045)*.7)<1e-6)
+  s.release()
   local sky=api.newSky()
   local budget={rain=600,snow=640}
   for i,id in ipairs({"RAIN_LIGHT","RAIN_HEAVY","STORM","SNOW_LIGHT","SNOW_LIGHT","BLIZZARD","CLEAR","THUNDERSNOW"})do

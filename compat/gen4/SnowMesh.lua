@@ -75,7 +75,7 @@ return function(graphics)
   end
   local function adjacent(t,dx,dz)
     local a=tile(t.x+dx,t.z+dz)
-    return a and abs(a.y-t.y)<.001
+    return a and abs(a.y-t.y)<.001 and a.scale
   end
   local function build(i)
     local t=tiles[i]
@@ -90,20 +90,31 @@ return function(graphics)
     end
     local left,right=adjacent(t,-1,0),adjacent(t,1,0)
     local top,bottom=adjacent(t,0,-1),adjacent(t,0,1)
+    local tl,tr=adjacent(t,-1,-1),adjacent(t,1,-1)
+    local bl,br=adjacent(t,-1,1),adjacent(t,1,1)
+    -- Shared corner weights avoid seams even where four materials meet.
+    local q=t.scale
+    local a=left and top and tl and (q+left+top+tl)*.25 or 0
+    local b=right and top and tr and (q+right+top+tr)*.25 or 0
+    local c=left and bottom and bl and (q+left+bottom+bl)*.25 or 0
+    local d=right and bottom and br and (q+right+bottom+br)*.25 or 0
     for j=0,S do for h=0,S do
       k=k+1
       local r=rows[k]
       local x,z=t.x*16+h*4,t.z*16+j*4
       -- Sample a continuous surface in world space. At a cliff or an
       -- unconfirmed neighbor the outer row rolls down to the ground.
-      local border=h==0 and not left or h==S and not right or
-                   j==0 and not top or j==S and not bottom or
-                   (h==0 or h==S) and (j==0 or j==S) and
-                   not adjacent(t,h==0 and -1 or 1,j==0 and -1 or 1)
+      local weight=q
+      if h==0 then
+        weight=j==0 and a or j==S and c or left and (q+left)*.5 or 0
+      elseif h==S then
+        weight=j==0 and b or j==S and d or right and (q+right)*.5 or 0
+      elseif j==0 then weight=top and (q+top)*.5 or 0
+      elseif j==S then weight=bottom and (q+bottom)*.5 or 0 end
       local u,v=x*.115+z*.061,z*.17-x*.031
-      local lift=border and 0 or 1.52+.34*math.sin(u)+.23*math.cos(v)+.09*math.sin(x*.38-z*.26)
+      local lift=weight*(1.52+.34*math.sin(u)+.23*math.cos(v)+.09*math.sin(x*.38-z*.26))
       r[1],r[2],r[3],r[4]=x,t.y+.045,z,lift
-      r[5]=border and .83 or .94+.035*math.cos(u)-.025*math.sin(v)
+      r[5]=weight==0 and .83 or .94+.035*math.cos(u)-.025*math.sin(v)
     end end
   end
   local function flush()
@@ -210,7 +221,8 @@ return function(graphics)
         local t=tiles[i] or {}
         tiles[i]=t
         if t.x~=a or t.z~=b then
-          local y=sample(a,b)
+          local y,scale=sample(a,b)
+          t.scale=valid(scale) and min(1,max(.1,scale)) or 1
           t.x,t.z,t.y=a,b,valid(y) and y or nil
           if t.y then s.count=s.count+1;touch(a,b) end
           s.samples=s.samples+1

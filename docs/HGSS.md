@@ -38,7 +38,9 @@ The API is experimental. Desktop source tests exercise independent sessions and 
 
 ## Raised snow and tracks
 
-Read the [winter contract](WINTER.md) for session and movement events. Allocate `winter = lws.newWinter()` and `mesh = lws.newSnowMesh(love.graphics)` once. The sample callback takes integer x,z and returns the safe ground height in model units. Reject missing tiles, blocked terrain, water, steep slopes and ambiguous layers with nil. Add any renderer-specific support height exactly once.
+Read the [winter contract](WINTER.md) for session and movement events. Allocate `winter = lws.newWinter()` and `mesh = lws.newSnowMesh(love.graphics)` once. The sample callback takes integer x,z and returns the safe ground height in model units. Add any renderer-specific support height exactly once. Return nil for missing terrain, water, steep slopes, ambiguous layers and unclassified obstacles.
+
+An optional second return value scales snow height from 0.1 to 1. Omit it for full depth. Use thinner cover on paths and among grass blades. Only include ground beneath a blocked tree when the host identifies the tree and confirms a single support layer. This affects rendering only. Keep the native collision and grass encounter rules.
 
 ```lua
 -- Clear the optional external depth override before updating.
@@ -54,5 +56,7 @@ mesh.prepare(frame, player, sample, winter)
 The 11 × 11 sliding window checks at most 12 new cells per tick. Supply a stable `frame.revision` and increment it on terrain edits. Set `frame.matrix` only for maps sharing a verified coordinate system. Passing a zero shift on a connected map preserves the trail. The one-tile margin absorbs short reversals. Both drifts and up to 24 pairs of impressions use one indexed mesh and the same depth input.
 
 Inside each eye pass, keep the terrain depth buffer bound with lequal testing. Bind the host shader, send the current depth and camera center and call `mesh.draw()` before restoring the old camera. `VertexPosition.xyz` is absolute model space with a tile centered at (16x+8, y, 16z+8). In the vertex shader add `SnowLift.x * depth` to Y and subtract the active scene center once. Use `SnowLift.y` for brightness before applying the shared tint and fog. Avoid subtracting the walk offset again. Release with `mesh.release()` and `winter.reset()` at teardown.
+
+Adjacent cells share edge and corner heights. To conceal the edge of the moving window, taper both lift and opacity using horizontal distance from the shared camera center before the eye offset. Reach zero before four tiles and use the same falloff for the prints. Fade the last strip of low snow into the original terrain using world coordinates so the pattern stays fixed during head turns.
 
 This mesh covers ground. Elevated props, wildlife perches and ice movement require separate host integration.
