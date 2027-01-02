@@ -1,5 +1,11 @@
 # Changelog
 
+## LWS 1.5.2 — Gen 3 World Clock
+
+- FireRed, LeafGreen, Ruby, Sapphire and Emerald now have **World Clock** under **Mod Options → Lightweight Weather & Skies**.
+- Choose 30, 60 (default), 90, 120 or 180 minutes per day, or Real Time. Switching between accelerated speeds keeps the current hour.
+- The clock drives weather and compatible lighting. Native game timers and encounters keep their usual schedules. Set Hoenn lighting previews to automatic to follow the clock.
+
 ## LWS 1.5.1 — HGSS World Clock
 
 - Choose 30, 60, 90, 120 or 180-minute days, or Real Time. The default is 60 minutes.

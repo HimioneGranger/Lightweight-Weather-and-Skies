@@ -4,7 +4,7 @@ This experimental API 3 target is for compatible G1R renderers. The host draws t
 
 ## Build and install
 
-Run `python tools/package_hgss.py --output-dir dist` from the repository. Install **only** the resulting `LWS-HGSS-1.5.1.zip` in an API 3 host with HGSS support. Disable the previous copy first. The Gen 1–3 build has the same mod ID and uses API 2. Never load both into the same session. The mod contains no game, save, host renderer or ROM. Supply your own game through the host.
+Run `python tools/package_hgss.py --output-dir dist` from the repository. Install **only** the resulting `LWS-HGSS-1.5.2.zip` in an API 3 host with HGSS support. Disable the previous copy first. The Gen 1–3 build has the same mod ID and uses API 2. Never load both into the same session. The mod contains no game, save, host renderer or ROM. Supply your own game through the host.
 
 ## Host integration
 

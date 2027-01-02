@@ -24,11 +24,14 @@ local NATURE_ROW = {
 
 -- ------- the DAYTIME row changes shape with the clock mode -------------
 --
--- rtc / rtc-os: single fixed value, no hold, no cycle -- holding would
--- split the sky from the Pokemon (DESIGN.md §2.7). tws: TWS's own sources.
+-- Accelerated rates change the visual clock only.
 local TWS_DAYTIME_CHOICES = {
-  { "AUTO (20-MIN CYCLE)", "cycle" },
-  { "DEVICE CLOCK", "system" },
+  { "30 MIN DAY", "cycle:30" },
+  { "60 MIN DAY", "cycle" },
+  { "90 MIN DAY", "cycle:90" },
+  { "120 MIN DAY", "cycle:120" },
+  { "180 MIN DAY", "cycle:180" },
+  { "REAL TIME", "system" },
   { "HOLD MORNING", "fixed:MORN" },
   { "HOLD DAY", "fixed:DAY" },
   { "HOLD EVENING", "fixed:EVE" },
@@ -36,15 +39,9 @@ local TWS_DAYTIME_CHOICES = {
   { "OFF", "off" },
 }
 
--- rtc-os shares rtc's UI meaning (one clock, no hold, no cycle -- the
--- fallback still follows the device with RTC's 4/10/18 rule, DESIGN.md
--- §2.6), so it reuses the same single-value row; only the mode string
--- differs internally. Not specified verbatim in DESIGN.md as separate UI
--- copy, so this reuses the one string DESIGN.md does give rather than
--- inventing new label text.
-local RTC_DAYTIME_CHOICES = {
-  { "REAL TIME (RTC)", "rtc" },
-}
+local RTC_DAYTIME_CHOICES = {}
+for i=1,5 do RTC_DAYTIME_CHOICES[i]=TWS_DAYTIME_CHOICES[i] end
+RTC_DAYTIME_CHOICES[6]=TWS_DAYTIME_CHOICES[6]
 
 local currentMode = "tws" -- until RealTimeClockCompat calls setMode
 local lastFullSchema = nil -- the last schema TWS itself asked to define
@@ -52,9 +49,17 @@ local lastFullSchema = nil -- the last schema TWS itself asked to define
 local function daytimeRow()
   local choices = (currentMode == "rtc" or currentMode == "rtc-os")
     and RTC_DAYTIME_CHOICES or TWS_DAYTIME_CHOICES
+  -- Older Hoenn saves used "rtc". Keep the same selected value when
+  -- the host redefines its options or the player changes games.
+  if Gen3Options.daytimeValue() == "rtc" then
+    local copy={}
+    for i,c in ipairs(choices) do copy[i]=c end
+    choices=copy
+    choices[6]={"REAL TIME","rtc"}
+  end
   return {
-    key = "gen3_daytime", type = "choice", label = "DAYTIME",
-    default = choices[1][2], choices = choices,
+    key = "gen3_daytime", type = "choice", label = "WORLD CLOCK",
+    default = "cycle", choices = choices,
   }
 end
 
@@ -159,5 +164,6 @@ if mod.developer then
 end
 
 shared.options = Gen3Options
+shared.worldClock = loadModule("compat/gen3/WorldClock.lua",mod,loadModule,hostLib,shared)
 
 return Gen3Options

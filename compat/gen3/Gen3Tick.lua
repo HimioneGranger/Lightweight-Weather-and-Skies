@@ -93,6 +93,7 @@ local stage = FO and FO.stage("weather", 20, runRecord) or { n = 0 }
 
 mod.hooks:wrap("input.step", function(next, game, dt)
   local result = next(game, dt)
+  if shared.worldClock then shared.worldClock.tick(dt) end
   local go, d = true, dt
   if perf.frameOnce or stage.n ~= 0 then go, d = take(stage, dt) end
   if go then runRecord(d) end

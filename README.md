@@ -2,14 +2,21 @@
 
 Watch a storm roll across Kanto, follow it into the next route, then come back after the rain to see the last puddles dry.
 
-**[Download LWS 1.5.1](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/releases/tag/v1.5.1)** · [Installation](#install-and-use) · [Release notes](release-review/RELEASE-1.5.1.md) · [Renderer API](docs/RENDERER_API.md)
+**[Download LWS 1.5.2](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/releases/tag/v1.5.2)** · [Installation](#install-and-use) · [Release notes](release-review/RELEASE-1.5.2.md) · [Renderer API](docs/RENDERER_API.md)
+
+## New in 1.5.2 — Gen 3 World Clock
+
+In **Mod Options → Lightweight Weather & Skies → World Clock**, choose 30, 60, 90, 120 or 180 minutes per day, or Real Time. The default is 60 minutes. Changing speed preserves the hour. The host stores the setting in mod options and the visual hour with the game save. Existing Real Time selections remain active.
+
+The clock drives weather and compatible renderer lighting. Native game timers and encounters keep their own schedules. Real Time uses the local game clock in Hoenn and the device or RTC provider in Kanto. A forced Hoenn lighting preview temporarily takes precedence. Return that preview to automatic to see the moving sky.
+
+We tested all six choices in FireRed, LeafGreen, Ruby, Sapphire and Emerald on desktop. Each game also restored a 90-minute day and the saved hour after restarting. Hardware testing is pending.
 
 ## New in 1.5.1 — HGSS World Clock
 
 - Choose 30, 60, 90, 120 or 180-minute days, or Real Time. The default is 60 minutes.
 - Switch between accelerated speeds without skipping ahead. Weather animation keeps its normal speed.
 - Compatible hosts can save the clock and share it with Vivid Worlds, Modern Spawns and National Dex.
-- Gen 1–3 gameplay is unchanged.
 
 **Optional HGSS mods** — [Modern Spawns](https://github.com/poooooby/g1r_modern_spawns), [National Dex Gen 3](https://github.com/poooooby/national_dex_gen3), [Gen 9 Battle Sprites](https://github.com/poooooby/g9-battle-sprites-gen3) and [Gen 3 HD Sprites / WoobleView](https://github.com/poooooby/gen3-hd-sprites). Install separately. HGSS handles Timed Spawns, battle sprites and camera options. LWS does not install or enable these mods.
 
@@ -39,7 +46,7 @@ LWS draws the dust. The FireRed preview renderer supplies the enclosed cave, inc
 | --- | --- |
 | ![Lightning illuminates windblown snow on Route 113](https://raw.githubusercontent.com/HimioneGranger/Lightweight-Weather-and-Skies/main/previews/Emerald-Thunder-Blizzard.gif) | ![Gusting rain reduces visibility on Route 113](https://raw.githubusercontent.com/HimioneGranger/Lightweight-Weather-and-Skies/main/previews/Sapphire-Rainstorm.gif) |
 
-Gen 3 thunderstorms push rain sideways in pulses. The [weather gallery](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/tree/main/previews) lets you compare rain, blizzards and Thunder Blizzard in all five Gen 3 games and both Johto remakes. These are controlled desktop captures from one eye. The Gen 3 snow presets depend on the renderer. Ruby and Sapphire are integration demos outside the public Gen 1–3 package.
+Gen 3 thunderstorms push rain sideways in pulses. The [weather gallery](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/tree/main/previews) lets you compare rain, blizzards and Thunder Blizzard in all five Gen 3 games and both Johto remakes. These are controlled desktop captures from one eye. The Gen 3 snow presets depend on the renderer. Ruby and Sapphire are included in the Gen 1–3 package.
 
 ## Winter in 1.5
 
@@ -59,7 +66,7 @@ These desktop previews start with deep snow in a development renderer. The host 
 
 ## HeartGold and SoulSilver
 
-Choose **LWS-HGSS-1.5.1.zip** for a compatible [HGSS API 3 renderer](docs/HGSS.md). Gen 1–3 uses **Lightweight-Weather-and-Skies-1.5.1.zip** for API 2. Install only one package per host.
+Choose **LWS-HGSS-1.5.2.zip** for a compatible [HGSS API 3 renderer](docs/HGSS.md). Gen 1–3 uses **Lightweight-Weather-and-Skies-1.5.2.zip** for API 2. Install only one package per host.
 
 | HeartGold · Thunder Blizzard | SoulSilver · Thunderstorm |
 | --- | --- |
@@ -226,7 +233,7 @@ The compatibility reports below refer to specific host versions. The 1.4.0 deskt
 | Gen 1 on Windows / PC | Battle Art 1.10.9 or later includes the merged [companion-integrity fix (PR #57)](https://github.com/absol89/DramaticShapeVoxelMod/pull/57) | Tested by the owner on Gen1Recomp 0.2.24 with Battle Art 1.11.0: moving clouds, stars, sun and rain modes passed. Broader performance is not claimed; unfixed stock 1.10.8 is not claimed. |
 | Gen 1 on standalone Quest | Compatible Battle Art plus `BATTLE_ART_QUEST_COMPAT` | Main 1.0 track. The owner accepted the private RC Lab visual and audio checks. The final cloud-spacing adjustment was tested on PC, not separately viewed on Quest; the public ZIP is a separate artifact. |
 | Gen 2 on standalone Quest | Compatible Gen 2 Battle Art plus its Quest bridge | Beta. Clouds and general weather were reported working in private Lab 34; weather and lightning need more on-device feedback. Gen 2 performance was not measured for this release. |
-| Gen 3 on FireRed, LeafGreen and Emerald | Compatible Gen 3 renderer and weather bridge | The rain adapter was exercised in FireRed and Emerald on desktop. LeafGreen and physical devices need separate verification. |
+| Gen 3 on FireRed, LeafGreen, Ruby, Sapphire and Emerald | Compatible Gen 3 renderer and weather bridge | The rain adapter was exercised in FireRed and Emerald on desktop. World Clock passed desktop tests in all five games. Physical devices need separate verification. |
 | Gen 4 on HeartGold and SoulSilver | Compatible HGSS renderer and [API 3 build](docs/HGSS.md) | Experimental. Desktop integration previews and separate API tests for both games. Other DS games are unverified. |
 | Android phone/tablet, non-VR | Compatible Battle Art with the companion-integrity fix | Alpha. Earlier S24 testing uncovered compatibility issues; report device/version and a clip if something does not render. |
 

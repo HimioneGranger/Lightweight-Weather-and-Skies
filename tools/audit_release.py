@@ -26,9 +26,9 @@ with zipfile.ZipFile(archive) as bundle:
         assert bundle.read(name) == path.read_bytes(), 'Source mismatch: '+name
         assert not name.startswith(('tools/', 'tests/', '.git/')), 'Development file included'
     manifest = json.loads(bundle.read('manifest.json'))
-    assert manifest['version'] == '1.5.1'
+    assert manifest['version'] == '1.5.2'
     assert manifest['api'] == 2 and not any(k.startswith('compat/gen4/') for k in expected)
-    assert manifest['games'] == ['gen1', 'gen2', 'firered', 'leafgreen', 'emerald']
+    assert manifest['games'] == ['gen1', 'gen2', 'firered', 'leafgreen', 'emerald', 'ruby', 'sapphire']
     assert 'docs/RENDERER_API.md' in expected and 'examples/renderer_api_v1.lua' in expected
     assert {'release-review/RELEASE-1.3.0.md','release-review/RELEASE-1.3.1.md','release-review/RELEASE-1.3.2.md','release-review/RELEASE-1.4.0.md'} <= set(expected)
     assert 'compat/gen3/RseSandstorm.lua' not in expected, 'Unfinished sandstorm experiment included'
@@ -36,6 +36,11 @@ with zipfile.ZipFile(archive) as bundle:
 runtime = git('diff', '--name-only', baseline, 'HEAD', '--', 'lib', 'compat',
               'bootstrap', 'main.lua', 'weather_main.lua').splitlines()
 assert set(runtime) == {
+    'compat/gen3/WorldClock.lua',
+    'compat/gen3/Gen3Options.lua',
+    'compat/gen3/Gen3Tick.lua',
+    'compat/gen3/RealTimeClockCompat.lua',
+    'compat/gen3/RseClock.lua',
     'compat/gen4/Catalog.lua',
     'compat/gen4/SnowMesh.lua',
     'compat/gen4/TreeSnow.lua',

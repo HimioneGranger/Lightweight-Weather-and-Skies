@@ -21,11 +21,12 @@ def require(relative: str, *needles: str) -> None:
 
 
 manifest = json.loads(text("manifest.json"))
-assert manifest["version"] == "1.5.1"
+assert manifest["version"] == "1.5.2"
 hgss = json.loads(text("compat/gen4/manifest.json"))
 assert hgss["version"] == manifest["version"]
 assert hgss["api"] == 3 and manifest["api"] == 2
 assert hgss["games"] == ["heartgold", "soulsilver"]
+assert set(manifest["games"]) == {"gen1","gen2","firered","leafgreen","ruby","sapphire","emerald"}
 assert not set(manifest["games"]).intersection(hgss["games"])
 require('compat/Bootstrap.lua', 'lwsRendererAPI=public.api')
 require('lib/Settings.lua', 'skySource')

@@ -1,7 +1,7 @@
 {
   "id": "the_world_weather_quest_lite_private",
   "name": "Lightweight Weather & Skies",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "api": 2,
   "entry": "main.lua",
   "profile": "content",
@@ -12,7 +12,9 @@
     "gen2",
     "firered",
     "leafgreen",
-    "emerald"
+    "emerald",
+    "ruby",
+    "sapphire"
   ],
   "priority": 5,
   "dependencies": [],

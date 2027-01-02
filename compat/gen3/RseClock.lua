@@ -1,4 +1,4 @@
--- Emerald native local time is the sole clock, including save offset/skew.
+-- Hoenn Real Time follows the save offset. Explicit lighting previews win.
 local mod, loadModule, V, shared = ...
 local Runtime = require('src.core.game3.runtime')
 local Rtc = require('src.core.game3.rtc')
@@ -17,13 +17,21 @@ local function read()
     if type(h)~='number' or h~=h or h<0 or h>=24
       or type(m)~='number' or m~=m or m<0 or m>=60
       or type(sec)~='number' or sec~=sec or sec<0 or sec>=60 then return nil end
-    return {hour=h+m/60+sec/3600,minute=m,second=sec,days=t.days,
+    local native=h+m/60+sec/3600
+    local visual
+    if shared.worldClock and not t.lightingPreview then visual=shared.worldClock.sample(native) end
+    if visual then
+      h=math.floor(visual)
+      m=math.floor(visual*60)%60
+      sec=math.floor(visual*3600)%60
+    end
+    return {hour=visual or native,minute=m,second=sec,days=t.days,
       period=h>=4 and h<10 and 'morning' or h>=10 and h<18 and 'day' or 'night',
-      source=t.lightingPreview and 'emerald-lighting-preview' or 'emerald-rtc'}
+      source=visual and 'lws-cycle' or t.lightingPreview and 'emerald-lighting-preview' or 'emerald-rtc'}
   end)
   return ok and value or nil
 end
--- Replaces this session's cached TOD clock; neither a cycle nor a pin can diverge.
+-- Native lighting previews and ordinary scene updates share one sampler.
 TOD.update=function()
   local t=read()
   if t then TOD.hour,TOD.tod,TOD.source=t.hour,TOD.phaseAt(t.hour),t.source;TOD.pin=nil

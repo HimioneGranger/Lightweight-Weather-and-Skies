@@ -129,6 +129,8 @@ end
 
 -- ------- the state machine (§2.3, §2.6) ---------------------------------
 local State = { mode = nil, rtcHandle = nil, rtcVersion = nil }
+local worldClock=shared.worldClock
+if worldClock then worldClock.bind(hostLib.require("TimeOfDay")) end
 local probeWasHealthy = nil -- for one-shot log lines only
 
 -- NEVER throws. On any failure inside the "rtc" branch this degrades to
@@ -137,6 +139,10 @@ local probeWasHealthy = nil -- for one-shot log lines only
 -- forever (CRITIQUE B; ds.broken is set by ONE throw from dn.time()/
 -- dn.hours(), lib/TimeOfDay.lua:126-131,164-170).
 local function readClock()
+  local hour=worldClock and worldClock.sample()
+  if hour then
+    return math.floor(hour),(hour%1)*60,hour>=4 and hour<10 and 0 or hour>=10 and hour<18 and 1 or 2,"lws-cycle"
+  end
   if State.mode == "rtc" then
     local ok, h, m, part = pcall(function()
       local p = refreshProbe()
@@ -202,7 +208,7 @@ local function applyTwsConfig()
   local cfg = Config and Config.get and Config.get()
   if not (cfg and cfg.time) then return end
   local raw = shared.options and shared.options.daytimeValue and shared.options.daytimeValue()
-  if raw == "system" then
+  if raw == "system" or raw == "rtc" then
     cfg.time.source = "system"
   elseif raw == "off" then
     cfg.time.source = "off"
@@ -210,12 +216,7 @@ local function applyTwsConfig()
     cfg.time.source = "fixed"
     cfg.time.fixedPhase = raw:sub(7)
   else
-    -- "cycle" for AUTO (20-MIN CYCLE), and the safe default when the
-    -- option system is not ready yet or the value is unrecognised --
-    -- identical to what unpatched `auto` already falls through to on
-    -- Gen 3 (Config.lua:602-603, TimeOfDay.lua:215-243), just written
-    -- explicitly so Config.load's one-time `auto` default is never what
-    -- TimeOfDay actually reads.
+    -- WorldClock drives accelerated time independently of the weather tick.
     cfg.time.source = "cycle"
   end
 end
@@ -254,6 +255,8 @@ local function applyMode(mode)
   mod.log:info("clock: %s", mode)
   if shared.options and shared.options.setMode then shared.options.setMode(mode) end
   if mode == "rtc" or mode == "rtc-os" then
+    local config=hostLib.require("Config").get()
+    config.time.source="auto"
     local Interop = hostLib.require("Interop")
     if Interop then Interop.dayNight = function() return ClockObject, "gen3RTC" end end
   elseif mode == "tws" then
@@ -329,6 +332,11 @@ mod.hooks:wrap("input.step", function(next, game, dt)
   end
   return result
 end, -975)
+mod.events:on("mod.options_changed",function(e)
+  if State.mode=="tws" and e and e.mod==mod.id and e.key=="gen3_daytime" then
+    applyTwsConfig()
+  end
+end)
 
 -- ------- status export (Gen3Host's gen3Status(), §5.3) -------------------
 local PERIOD_NAMES = { [0] = "morning", [1] = "day", [2] = "night" }
@@ -344,7 +352,7 @@ shared.clockStatus = function()
     end
     return {
       hour = math.floor(hour) % 24, minute = math.floor((hour % 1) * 60),
-      period = PERIOD_NAMES[part], source = "tws",
+      period = PERIOD_NAMES[part], source = TimeOfDay and TimeOfDay.source or "tws",
     }
   end
   local h, m, part, source = readClock()
@@ -388,7 +396,8 @@ pcall(function()
   if vrHost and vrHost.clock and type(vrHost.clock.register) == "function" then
     vrHost.clock.register("tws-gen3-rtc", function()
       local status = shared.clockStatus()
-      return { hour = status.hour + status.minute / 60, period = status.period, source = status.source }
+      local visual=worldClock and worldClock.sample()
+      return { hour = visual or status.hour + status.minute / 60, period = status.period, source = status.source }
     end, 100)
   end
 end)
