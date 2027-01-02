@@ -45,8 +45,7 @@ def sha256(path: Path) -> str:
 def release_files() -> list[Path]:
     files = [ROOT / name for name in ROOT_FILES]
     for directory in ROOT_DIRS:
-        files.extend(path for path in (ROOT / directory).rglob("*") if path.is_file()
-                     and (ROOT / "compat/gen4") not in path.parents)
+        files.extend(path for path in (ROOT / directory).rglob("*") if path.is_file())
     files = sorted(set(files), key=lambda path: path.relative_to(ROOT).as_posix())
     missing = [str(path.relative_to(ROOT)) for path in files if not path.exists()]
     if missing:
@@ -57,6 +56,7 @@ def release_files() -> list[Path]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output-dir", required=True, type=Path)
+    parser.add_argument("--legacy", action="store_true", help="Build for older Gen 1–3 API 2 hosts")
     args = parser.parse_args()
 
     manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
@@ -64,6 +64,12 @@ def main() -> int:
     args.output_dir.mkdir(parents=True, exist_ok=True)
     archive = args.output_dir / f"Lightweight-Weather-and-Skies-{version}.zip"
     files = release_files()
+    if args.legacy:
+        archive = archive.with_name(f"LWS-API2-{version}.zip")
+        files = [p for p in files if ROOT / "compat/gen4" not in p.parents]
+        manifest.update(api=2, games=["gen1","gen2","firered","leafgreen","emerald","ruby","sapphire"],
+                        game_version=">=0.1.37 <2.0.0", gen2compat=True,
+                        description="Legacy API 2 weather for Gen 1, Gen 2 and Gen 3.")
 
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as bundle:
         for path in files:
@@ -71,7 +77,12 @@ def main() -> int:
             info = zipfile.ZipInfo(relative, ZIP_TIME)
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o100644 << 16
-            bundle.writestr(info, path.read_bytes(), compresslevel=9)
+            data = path.read_bytes()
+            if args.legacy and relative == "manifest.json":
+                data = (json.dumps(manifest, indent=2) + "\n").encode()
+            elif args.legacy and relative == "main.lua":
+                data = (ROOT / "tools/legacy_entry.lua").read_bytes()
+            bundle.writestr(info, data, compresslevel=9)
 
     with zipfile.ZipFile(archive) as bundle:
         bad = bundle.testzip()
@@ -103,11 +114,11 @@ def main() -> int:
             "FOREST_SAVANNAH_CLIMATES.md",
             "tests/",
             "tools/",
-            "compat/gen4/",
+            "previews/",
         ],
         "files": names,
     }
-    receipt_path = args.output_dir / "RELEASE-RECEIPT.json"
+    receipt_path = args.output_dir / ("LEGACY-RECEIPT.json" if args.legacy else "RELEASE-RECEIPT.json")
     receipt_path.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"archive": str(archive), "sha256": receipt["sha256"], "files": len(files)}))
     return 0

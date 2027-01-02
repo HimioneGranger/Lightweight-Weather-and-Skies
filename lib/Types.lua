@@ -568,4 +568,21 @@ function Types.forBattleWeather(weather)
   return Types.get(id)
 end
 
+if V.questLitePrivate and (V.hgss or V.mod and V.mod.generation==3) then
+  for _,def in ipairs({
+   {id='SANDSTORM',label='SANDSTORM',sandy=true,battle='SANDSTORM',ch={sand=1,gust=.8,fog=.12}},
+   {id='HARSH_SUN',label='DROUGHT',sunny=true,battle='SUNNY',ch={warm=.55,glare=.85}},
+   {id='FOG',label='FOG',ch={fog=.65,fogSpeed=.45,veil=.08}}
+  }) do
+   def.natural=false
+   def.index=#Types.list+1;Types.list[def.index]=def;Types.byId[def.id]=def
+   Types.PINNED[#Types.PINNED+1]=def.id
+   for key in pairs(def.ch)do
+    local seen=false
+    for _,v in ipairs(Types.channels)do if v==key then seen=true;break end end
+    if not seen then Types.channels[#Types.channels+1]=key end
+   end
+  end
+  table.sort(Types.channels)
+end
 return Types

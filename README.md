@@ -1,18 +1,36 @@
 # Lightweight Weather & Skies
 
-Watch a storm roll across Kanto, follow it into the next route, then come back after the rain to see the last puddles dry.
+**One mod for seven games.** Install LWS once on a compatible API 3 host. Switch games and LWS loads the matching weather system automatically.
 
-**[Download LWS 1.5.2](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/releases/tag/v1.5.2)** · [Installation](#install-and-use) · [Release notes](release-review/RELEASE-1.5.2.md) · [Renderer API](docs/RENDERER_API.md)
+| Region | Games |
+| --- | --- |
+| Kanto | FireRed · LeafGreen |
+| Hoenn | Ruby · Sapphire · Emerald |
+| Johto and Kanto | HeartGold · SoulSilver |
 
-## New in 1.5.2 — Gen 3 World Clock
+[Install and use](#install-and-use) · [Weather gallery](previews/) · [Renderer API](docs/RENDERER_API.md) · [HGSS guide](docs/HGSS.md)
 
-In **Mod Options → Lightweight Weather & Skies → World Clock**, choose 30, 60, 90, 120 or 180 minutes per day, or Real Time. The default is 60 minutes. Changing speed preserves the hour. The host stores the setting in mod options and the visual hour with the game save. Existing Real Time selections remain active.
+**1.6.0-rc.1 is the unified source preview.** The [1.5.2 release](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/releases/tag/v1.5.2) still has separate downloads for older hosts. If your app bundles LWS, use the matching app update.
+
+## Weather and showcase controls
+
+Choose **Auto** for local weather, **Cycle** to rotate through presets, or pick a storm yourself. All seven games share **20 weather choices and 15 showcase actions**, including Thunder Blizzard, Sandstorm, approaching storms, anvil crawlers, meteor showers and auroras.
+
+- Open **Mod Options → LWS** in Gen 3 or **Weather → Showcase** in HGSS on a compatible host.
+- Try **Full LWS Sky** for sun, moon and night events. **Native Sky** keeps the host backdrop with LWS clouds, weather and lightning.
+- For auroras, go outdoors at night. For lightning, wait for rain or a storm. After a showcase, return Weather to **Auto** if you want local weather again.
+
+Scripted desktop runs exercised the menu actions and save reloads in all seven games. We checked selected effects on screen. Physical Quest and iPhone verification of the unified build is pending.
+
+## Gen 3 World Clock
+
+In **Mod Options → LWS → World Clock**, choose 30, 60, 90, 120 or 180 minutes per day, or Real Time. The default is 60 minutes. Changing speed preserves the hour. The host stores the setting in mod options and the visual hour with the game save. Existing Real Time selections remain active.
 
 The clock drives weather and compatible renderer lighting. Native game timers and encounters keep their own schedules. Real Time uses the local game clock in Hoenn and the device or RTC provider in Kanto. A forced Hoenn lighting preview temporarily takes precedence. Return that preview to automatic to see the moving sky.
 
 We tested all six choices in FireRed, LeafGreen, Ruby, Sapphire and Emerald on desktop. Each game also restored a 90-minute day and the saved hour after restarting. Hardware testing is pending.
 
-## New in 1.5.1 — HGSS World Clock
+## HGSS World Clock
 
 - Choose 30, 60, 90, 120 or 180-minute days, or Real Time. The default is 60 minutes.
 - Switch between accelerated speeds without skipping ahead. Weather animation keeps its normal speed.
@@ -46,7 +64,7 @@ LWS draws the dust. The FireRed preview renderer supplies the enclosed cave, inc
 | --- | --- |
 | ![Lightning illuminates windblown snow on Route 113](https://raw.githubusercontent.com/HimioneGranger/Lightweight-Weather-and-Skies/main/previews/Emerald-Thunder-Blizzard.gif) | ![Gusting rain reduces visibility on Route 113](https://raw.githubusercontent.com/HimioneGranger/Lightweight-Weather-and-Skies/main/previews/Sapphire-Rainstorm.gif) |
 
-Gen 3 thunderstorms push rain sideways in pulses. The [weather gallery](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/tree/main/previews) lets you compare rain, blizzards and Thunder Blizzard in all five Gen 3 games and both Johto remakes. These are controlled desktop captures from one eye. The Gen 3 snow presets depend on the renderer. Ruby and Sapphire are included in the Gen 1–3 package.
+Gen 3 thunderstorms push rain sideways in pulses. The [weather gallery](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/tree/main/previews) lets you compare rain, blizzards and Thunder Blizzard in all five Gen 3 games and both Johto remakes. These are controlled desktop captures from one eye. The Gen 3 snow presets depend on the renderer.
 
 ## Winter in 1.5
 
@@ -66,7 +84,7 @@ These desktop previews start with deep snow in a development renderer. The host 
 
 ## HeartGold and SoulSilver
 
-Choose **LWS-HGSS-1.5.2.zip** for a compatible [HGSS API 3 renderer](docs/HGSS.md). Gen 1–3 uses **Lightweight-Weather-and-Skies-1.5.2.zip** for API 2. Install only one package per host.
+Use the same LWS package as Gen 3. See the [HGSS integration guide](docs/HGSS.md) for renderer requirements.
 
 | HeartGold · Thunder Blizzard | SoulSilver · Thunderstorm |
 | --- | --- |
@@ -218,11 +236,16 @@ Expand a preview to play its GIF. The anvil and ground previews were captured fr
 
 ## Install and use
 
-Back up your save. Import the versioned mod ZIP from the release assets, enable it and restart. Replace the older copy and disable conflicting weather systems. If your host bundles LWS, use its matching app update. To roll back, disable this version and restore the previous one.
+1. Back up your save and settings. Check that your renderer supports LWS on G1R API 3 (0.4.27 or newer, below 1.0).
+2. If LWS comes with your app, update the app. Otherwise, build the unified ZIP from this checkout with `python tools/package_release.py --output-dir dist` and import `dist/Lightweight-Weather-and-Skies-1.6.0-rc.1.zip` using your host’s mod manager.
+3. Replace the old copy, enable **LWS** and restart. Keep only one weather provider enabled. The unified build retains the existing mod ID. Hosts that previously bundled a separate HGSS provider must migrate its settings.
+4. Check for one **LWS** entry. If the menu or weather effects are missing, check your renderer version before reinstalling.
 
-For Gen 1–3, use the API 2 ZIP. For HeartGold and SoulSilver, follow the [HGSS setup guide](docs/HGSS.md) and use only the separate API 3 ZIP. Both targets share a mod ID.
+**Older API 2 hosts** including Gen 1 and Gen 2 can use [1.5.2](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/releases/tag/v1.5.2) or build with `python tools/package_release.py --legacy --output-dir dist`. The legacy build shares the same ID. Install only the package matching your host.
 
-Battle Art and the Quest bridge remain separate host dependencies—they are not bundled into LWS. Do not use a private Gen 2 Lab APK as the public mod download.
+### Renderer integration
+
+The host must provide the game renderer, menu integration and save handling. Load the root manifest once per game session. Use the [Gen 3 renderer API](docs/RENDERER_API.md) or [HGSS exports](docs/HGSS.md). Expose the normal option schema and register `weatherRows(game, setOption)` actions separately from saved choices. The setter takes a key and value and must persist changes through the active game’s options. Never replay a showcase on load. Keep one precipitation and surface renderer per view.
 
 ### Compatibility and release status
 
@@ -234,7 +257,7 @@ The compatibility reports below refer to specific host versions. The 1.4.0 deskt
 | Gen 1 on standalone Quest | Compatible Battle Art plus `BATTLE_ART_QUEST_COMPAT` | Main 1.0 track. The owner accepted the private RC Lab visual and audio checks. The final cloud-spacing adjustment was tested on PC, not separately viewed on Quest; the public ZIP is a separate artifact. |
 | Gen 2 on standalone Quest | Compatible Gen 2 Battle Art plus its Quest bridge | Beta. Clouds and general weather were reported working in private Lab 34; weather and lightning need more on-device feedback. Gen 2 performance was not measured for this release. |
 | Gen 3 on FireRed, LeafGreen, Ruby, Sapphire and Emerald | Compatible Gen 3 renderer and weather bridge | The rain adapter was exercised in FireRed and Emerald on desktop. World Clock passed desktop tests in all five games. Physical devices need separate verification. |
-| Gen 4 on HeartGold and SoulSilver | Compatible HGSS renderer and [API 3 build](docs/HGSS.md) | Experimental. Desktop integration previews and separate API tests for both games. Other DS games are unverified. |
+| Gen 4 on HeartGold and SoulSilver | Compatible HGSS renderer and [unified API 3 build](docs/HGSS.md) | Both games passed desktop menu and reload tests. Other DS games are unverified. |
 | Android phone/tablet, non-VR | Compatible Battle Art with the companion-integrity fix | Alpha. Earlier S24 testing uncovered compatibility issues; report device/version and a clip if something does not render. |
 
 Quest routing activates only when the standalone bridge is detected. Android by itself does not select the Quest path. PCVR and unrelated renderers are not claimed.

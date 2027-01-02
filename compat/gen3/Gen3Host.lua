@@ -242,7 +242,7 @@ mod.exports.gen3.status = Gen3Host.gen3Status
 -- continue to own it and must not draw a second copy.
 function mod.exports.gen3.newRainSurface(host)
   assert(host and host.collision and host.permissions, 'Gen 3 surface needs terrain access')
-  return loadModule('compat/gen3/RainSurface.lua',host,hostLib)
+  return loadModule('compat/gen3/RainSurface.lua',host,hostLib,mod.exports.weatherProfile)
 end
 function mod.exports.gen3.newWinter()
   return loadModule('lib/Winter.lua')()

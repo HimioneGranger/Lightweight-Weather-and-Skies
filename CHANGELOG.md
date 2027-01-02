@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0-rc.1 — Unified seven-game preview
+
+- One API 3 package covers FireRed, LeafGreen, Ruby, Sapphire, Emerald, HeartGold and SoulSilver.
+- Share 20 weather choices and 15 showcase actions across compatible hosts.
+- Keep the existing mod ID and offer a legacy API 2 build for older hosts.
+- Add HGSS particle volumes for windblown leaves, ash and sand.
+
 ## LWS 1.5.2 — Gen 3 World Clock
 
 - FireRed, LeafGreen, Ruby, Sapphire and Emerald now have **World Clock** under **Mod Options → Lightweight Weather & Skies**.

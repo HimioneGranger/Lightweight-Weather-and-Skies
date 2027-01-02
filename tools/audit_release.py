@@ -9,7 +9,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 archive = Path(sys.argv[1]).resolve()
-baseline = 'e4e24ba23de769a4b21316f67133941f37f19549' # public v1.4.0
+baseline = 'd8f197748a531f14d21cb7a6c70185cbf5530b2c' # public 1.5.2
 def git(*args):
     return subprocess.check_output(['git', '-C', str(root), *args]).decode().strip()
 
@@ -26,9 +26,9 @@ with zipfile.ZipFile(archive) as bundle:
         assert bundle.read(name) == path.read_bytes(), 'Source mismatch: '+name
         assert not name.startswith(('tools/', 'tests/', '.git/')), 'Development file included'
     manifest = json.loads(bundle.read('manifest.json'))
-    assert manifest['version'] == '1.5.2'
-    assert manifest['api'] == 2 and not any(k.startswith('compat/gen4/') for k in expected)
-    assert manifest['games'] == ['gen1', 'gen2', 'firered', 'leafgreen', 'emerald', 'ruby', 'sapphire']
+    assert manifest['version'] == '1.6.0-rc.1'
+    assert manifest['api'] == 3 and 'compat/gen4/Surface.lua' in expected
+    assert manifest['games'] == ['firered','leafgreen','ruby','sapphire','emerald','heartgold','soulsilver']
     assert 'docs/RENDERER_API.md' in expected and 'examples/renderer_api_v1.lua' in expected
     assert {'release-review/RELEASE-1.3.0.md','release-review/RELEASE-1.3.1.md','release-review/RELEASE-1.3.2.md','release-review/RELEASE-1.4.0.md'} <= set(expected)
     assert 'compat/gen3/RseSandstorm.lua' not in expected, 'Unfinished sandstorm experiment included'
@@ -36,34 +36,22 @@ with zipfile.ZipFile(archive) as bundle:
 runtime = git('diff', '--name-only', baseline, 'HEAD', '--', 'lib', 'compat',
               'bootstrap', 'main.lua', 'weather_main.lua').splitlines()
 assert set(runtime) == {
-    'compat/gen3/WorldClock.lua',
+    'bootstrap/Regional.lua',
+    'compat/Controls.lua',
+    'compat/WeatherProfile.lua',
+    'compat/gen3/Gen3Host.lua',
     'compat/gen3/Gen3Options.lua',
-    'compat/gen3/Gen3Tick.lua',
-    'compat/gen3/RealTimeClockCompat.lua',
-    'compat/gen3/RseClock.lua',
-    'compat/gen4/Catalog.lua',
-    'compat/gen4/SnowMesh.lua',
-    'compat/gen4/TreeSnow.lua',
-    'lib/QuestStorm.lua',
-    'compat/gen3/RseWeather.lua',
+    'compat/gen3/Gen3PrecipPass.lua',
+    'compat/gen3/RainSurface.lua',
+    'compat/gen3/RseMenuBridge.lua',
+    'compat/gen4/Show.lua',
+    'compat/gen4/Surface.lua',
     'compat/gen4/main.lua',
     'compat/gen4/manifest.json',
-    'compat/gen3/Gen3Host.lua',
-    'compat/gen3/SnowSurface.lua',
-    'compat/gen3/SnowObjects.lua',
-    'compat/gen3/WinterRenderer.lua',
-    'lib/Winter.lua',
-    'lib/SnowSurfacePolicy.lua',
-    'lib/voxel_atmos/SnowGround.lua',
-    'lib/CaveDust.lua',
-    'lib/DramalessAtmos.lua',
     'lib/Particles.lua',
-    'lib/TimeOfDay.lua',
+    'lib/QuestNature.lua',
     'lib/Types.lua',
-    'lib/voxel_atmos/CavePass.lua',
-    'lib/voxel_atmos/PrecipBuffers.lua',
-    'lib/voxel_atmos/RainInstances.lua',
-    'lib/voxel_atmos/WorldPrecip.lua',
+    'main.lua',
 }, runtime
 assert not git('diff', '--name-only', baseline, 'HEAD', '--', 'assets',
                'SOURCE_PROVENANCE.json', 'THIRD_PARTY_NOTICES.md',

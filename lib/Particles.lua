@@ -710,6 +710,7 @@ function P.splashY(i)
 end
 
 function P.reset()
+  if V and V.hgss then grain.n=0 end
   rain.active, snow.active, grain.active = 0, 0, 0
   for i = 1, splash.n do splash.t[i] = -1 end
   for i = 1, wetGround.n do wetGround.t[i] = -1 end
@@ -717,6 +718,7 @@ end
 
 -- A renderer may project this shared volume into both eyes. Never tick here.
 function P.volume(emit)
+  for i=1,grain.active do emit(grain.x[i],grain.y[i]*rect.h/(grain.kind[i]==3 and rect.h or grain.pathH[i] or rect.h),grain.dp[i],grain.sz[i],false,grain.kind[i]) end
   for i=1,rain.active do emit(rain.x[i],rain.y[i],rain.dp[i],rain.ls[i],true) end
   for i=1,snow.active do
     emit(snow.x[i],snow.y[i]*rect.h/snow.pathH[i],snow.dp[i],snow.sz[i],false)

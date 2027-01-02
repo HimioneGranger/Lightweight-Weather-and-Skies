@@ -89,6 +89,28 @@ local function buildSchema(twsSchema)
   -- something on Gen 3 per §4.3). Left as a pass-through; flagged as an
   -- open item in TWS_LAB_PATCHES.md rather than guessing.
   out[#out + 1] = WEATHER_ROW
+  if not WEATHER_ROW.expanded then
+    local types=loadModule('lib/Types.lua',{questLitePrivate=true,mod=mod})
+    for _,key in ipairs(types.PINNED) do
+      if shared.rse and key=='BLIZZARD' then
+        for _,pair in ipairs({{'SANDSTORM','SANDSTORM'},{'DROUGHT','HARSH_SUN'},{'HOENN FOG','FOG'}}) do
+          table.insert(WEATHER_ROW.choices,pair)
+        end
+      end
+      if not shared.rse or (key~='FOG' and key~='SANDSTORM' and key~='HARSH_SUN') then
+       table.insert(WEATHER_ROW.choices,{types.get(key).label,key})
+      end
+    end
+    WEATHER_ROW.expanded=true
+  end
+  if not shared.rse then
+    shared.weatherLevel=function()
+      local raw=mod.options:get('gen3_weather')
+      for i,c in ipairs(WEATHER_ROW.choices) do if c[2]==raw then return i-1 end end
+      return 1
+    end
+  end
+  for _,r in ipairs(mod.exports.weatherProfile.rows) do out[#out+1]=r end
   out[#out + 1] = daytimeRow()
   out[#out + 1] = NATURE_ROW
   return out

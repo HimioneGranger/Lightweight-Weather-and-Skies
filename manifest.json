@@ -1,20 +1,20 @@
 {
   "id": "the_world_weather_quest_lite_private",
-  "name": "Lightweight Weather & Skies",
-  "version": "1.5.2",
-  "api": 2,
+  "name": "LWS",
+  "version": "1.6.0-rc.1",
+  "api": 3,
   "entry": "main.lua",
   "profile": "content",
   "category": "GRAPHICS",
-  "game_version": ">=0.1.37 <2.0.0",
+  "game_version": ">=0.4.27 <1.0.0",
   "games": [
-    "gen1",
-    "gen2",
     "firered",
     "leafgreen",
-    "emerald",
     "ruby",
-    "sapphire"
+    "sapphire",
+    "emerald",
+    "heartgold",
+    "soulsilver"
   ],
   "priority": 5,
   "dependencies": [],
@@ -40,7 +40,6 @@
   "permissions": [
     "engine_internals"
   ],
-  "description": "Lightweight clouds, weather and celestial effects for Battle Art on PC, standalone Quest, and experimental non-VR Android. Host requirements and test status are in the README.",
-  "gen2compat": true,
+  "description": "One weather and sky mod for FireRed, LeafGreen, Ruby, Sapphire, Emerald, HeartGold and SoulSilver. Requires a compatible API 3 renderer.",
   "credits": "Lightweight derivative of The World by MrKrisSatan, incorporating weather work from releases 6.58.1 and 6.70.27. The project owner reports permission from MrKrisSatan/THCrazy to make a light-performance version, initially for Quest and intended for broader compatibility. This is not an upstream release or a new license grant over upstream material. Audio credits and the bundled lib/voxel_atmos MIT license and notice are retained."
 }

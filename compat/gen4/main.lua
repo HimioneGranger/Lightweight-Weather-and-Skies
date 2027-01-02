@@ -62,7 +62,7 @@ function api.update(dt,id,budget,width,height,wind)
   end
   budget=budget or {}
   limits.rain,limits.snow=cap(budget.rain,600),cap(budget.snow,640)
-  limits.splash,limits.grain=0,0
+  limits.splash,limits.grain=0,cap(budget.grain,256)
   pool.setRect(width or 256,height or 192,1)
   pool.update(dt,def.ch,limits,wind or 4,0,0,false,false)
   return math.min(1,(def.ch.rain or 0)+.6*(def.ch.snow or 0))

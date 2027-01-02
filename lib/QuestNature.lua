@@ -49,7 +49,27 @@ function N.prepareBeds()
   pcm,count=V.require('QuestNaturePCM').new(love.audio)
   V.mod.log:info('Quest nature PCM prepared %d/8 streaming sources',count)
 end
-local function options()return Game.save and Game.save.options or {}end
+local game3=V.mod.generation==3
+local function options()
+ if game3 then
+  local g=require('src.core.game3.runtime')._game
+  return g and g.options or {}
+ end
+ return Game.save and Game.save.options or {}
+end
+local function localCalls()
+ local rt=require('src.core.game3.runtime')
+ local session=rt.getSession()
+ local enc=require('src.core.game3.encounters')
+ enc.ensureLoaded()
+ local area=session and enc._h.area_for(session.map,'land')
+ local pool,seen={},{}
+ for _,slot in ipairs(area and area.slots or {})do
+  local num=tonumber(slot.species or slot[1])
+  if num and num>0 and not seen[num] then pool[#pool+1]=num;seen[num]=true end
+ end
+ return pool
+end
 local function getBeds()
   if not beds then
     local trace
@@ -122,6 +142,11 @@ function N.trigger()
 end
 local function play(id,gain)
   stopCry()
+  if game3 then
+    require('src.core.game3.audio').playCry(id,{mode=0,pan=0,volume=math.max(1,math.floor(255*gain)),noDuck=true})
+    N.lastSpecies=id
+    return
+  end
   local def=Game.data and Game.data.pokemon and Game.data.pokemon[id]
   if not def then return end
   local files=Index[def.dex]or {}
@@ -148,6 +173,7 @@ function N.update(dt,master)
   local scene=V.require('Scene').now or {}
   local opt=options()
   local live=scene.visible=='world' and scene.outdoor and not scene.indoors and scene.mapId
+  if game3 and V.mod.options:get("gen3_nature")==false then master=0 end
   if not live or master<=0 or opt.qNatureAudio=='off' then
     if scene.visible=='hidden' and scene.mapId==lastMap and master>0 and opt.qNatureAudio~='off' then
       -- Keep the local pool and queued preview available inside Options.
@@ -164,7 +190,7 @@ function N.update(dt,master)
   if changed or phase~=lastPhase or Game.data~=lastData or refresh<=0 then
     if changed then stopCry();delay=90+rng(120);preview=false end
     lastMap=scene.mapId;lastPhase=phase;lastData=Game.data;refresh=5
-    N.pool=Route.pool(Game.data and Game.data.pokemon or {},activeGroup(Game.data,scene.mapId,phase))
+    N.pool=game3 and localCalls() or Route.pool(Game.data and Game.data.pokemon or {},activeGroup(Game.data,scene.mapId,phase))
     if cry and N.lastSpecies then
       local found=false;for _,id in ipairs(N.pool)do if id==N.lastSpecies then found=true end end
       if not found then stopCry()end

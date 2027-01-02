@@ -2,7 +2,7 @@
 -- extra render target, weather timer or per-eye terrain scan.
 -- Instantiated on demand by a compatible Gen 3 view. The host provides
 -- map and sprite access. No game data or scene hooks are installed here.
-local V,lib=...
+local V,lib,profile=...
 local g=love.graphics
 local floor,abs,min,max=math.floor,math.abs,math.min,math.max
 local M={}
@@ -121,6 +121,7 @@ local function assets(s)
  s.shader:send('sheet',s.sheet and 1 or 0)
 end
 local function rainState(s)
+ if not profile.puddles() then s.wet=0;return 0 end
  if not s.state then
   s.state=lib.require('WeatherState')
   s.settings=lib.require('Settings')
@@ -363,7 +364,7 @@ local function draw(s,view,vp,x,y,z)
  sh:send('vp','row',vp);sh:send('eye',s.eye);sh:send('mirror',0)
  m:setTexture(s.sheet);m:setDrawRange(1,s.count*6);g.draw(m)
  s.mirrors=0
- if not V.options or V.options:get('water_reflections')~=false then
+ if profile.mirrors() and (not V.options or V.options:get('water_reflections')~=false) then
   s.mirrors=mirrors(s,view.billboards)
  end
  m:setTexture(s.sheet)

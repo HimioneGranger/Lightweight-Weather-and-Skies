@@ -21,13 +21,10 @@ def require(relative: str, *needles: str) -> None:
 
 
 manifest = json.loads(text("manifest.json"))
-assert manifest["version"] == "1.5.2"
-hgss = json.loads(text("compat/gen4/manifest.json"))
-assert hgss["version"] == manifest["version"]
-assert hgss["api"] == 3 and manifest["api"] == 2
-assert hgss["games"] == ["heartgold", "soulsilver"]
-assert set(manifest["games"]) == {"gen1","gen2","firered","leafgreen","ruby","sapphire","emerald"}
-assert not set(manifest["games"]).intersection(hgss["games"])
+assert manifest['version'] == '1.6.0-rc.1' and manifest['api'] == 3
+assert manifest['games'] == ['firered','leafgreen','ruby','sapphire','emerald','heartgold','soulsilver']
+assert not (ROOT/'compat/gen4/manifest.json').exists()
+require('main.lua','compat/gen4/Surface.lua','bootstrap/Regional.lua')
 require('compat/Bootstrap.lua', 'lwsRendererAPI=public.api')
 require('lib/Settings.lua', 'skySource')
 require('docs/RENDERER_API.md', 'Renderer API v1')
@@ -55,5 +52,5 @@ require('compat/gen3/Gen3Host.lua', 'function mod.exports.gen3.newRainSurface(ho
 require('compat/gen3/RainSurface.lua', 'float puddleMask(', 'view.diveColor', 'function M.release(view)')
 require('compat/gen3/Gen3Host.lua', 'gen3.newWinter()', 'gen3.newWinterRenderer(host)')
 require('compat/gen4/main.lua', 'api.newWinter=', 'api.newSnowMesh=')
-require('tools/package_hgss.py','lib/Winter.lua','compat/gen4/SnowMesh.lua','docs/WINTER.md')
+require('compat/gen4/Surface.lua','api.resolve','api.newSky')
 print("release contract: PASS")

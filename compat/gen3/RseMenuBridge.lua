@@ -20,9 +20,14 @@ local function state()
   return lib and lib.require and lib.require('WeatherState')
 end
 local P = {}
+local function levelOf(raw)
+  local s=state()
+  if s then for i,key in ipairs(s.LEVEL_IDS)do if key==raw then return i-1 end end end
+  return ({OFF=0,AUTO=1,CYCLE=2})[raw] or 1
+end
 mod.events:on('mod.options_changed',function(payload)
   if payload and payload.mod==mod.id and payload.key=='gen3_weather' then
-    options()[KEY]=({OFF=0,AUTO=1,CYCLE=2})[payload.value] or 1
+    options()[KEY]=levelOf(payload.value)
     local g=Runtime._game
     if g and g.writeOptions then g:writeOptions() end
   end
@@ -32,7 +37,7 @@ function P.level(id)
   local saved = tonumber(options()[KEY])
   if saved then return saved end
   local raw = mod.options:get('gen3_weather')
-  return ({OFF=0,AUTO=1,CYCLE=2})[raw] or 1
+  return levelOf(raw)
 end
 function P.levelLabels(id)
   local s = state()
@@ -45,8 +50,8 @@ function P.setLevel(id, level)
   level = math.max(0, math.min(#labels-1, math.floor(tonumber(level) or 1)))
   options()[KEY] = level
   -- Keep the existing MOD OPTIONS selector coherent for its three modes.
-  if level <= 2 then
-    local value=({'OFF','AUTO','CYCLE'})[level+1]
+  if state() then
+    local value=state().LEVEL_IDS[level+1] or 'OFF'
     local function store(o)
       o.modOptions=o.modOptions or {};o.modOptions[mod.id]=o.modOptions[mod.id] or {}
       o.modOptions[mod.id].gen3_weather=value

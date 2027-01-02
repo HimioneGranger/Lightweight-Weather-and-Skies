@@ -4,7 +4,7 @@ This experimental API 3 target is for compatible G1R renderers. The host draws t
 
 ## Build and install
 
-Run `python tools/package_hgss.py --output-dir dist` from the repository. Install **only** the resulting `LWS-HGSS-1.5.2.zip` in an API 3 host with HGSS support. Disable the previous copy first. The Gen 1–3 build has the same mod ID and uses API 2. Never load both into the same session. The mod contains no game, save, host renderer or ROM. Supply your own game through the host.
+Use the [unified LWS package](../README.md#install-and-use) for all seven games. The old HGSS packaging command now builds that same ZIP. Register only the root manifest. Keep the shared mod ID and migrate earlier HGSS settings before removing a legacy provider. The renderer supplies game data, projection, audio playback and menu navigation.
 
 ## Host integration
 
@@ -17,13 +17,15 @@ local air = lws.newCaveDust()
 local budget = {rain=600, snow=640}
 
 -- Run once per simulation step. Positions use 16 world units per tile.
-local id = outside and (override or lws.nativeWeather(code)) or "CLEAR"
+local id = outside and (override or lws.resolve(code, dt)) or "CLEAR"
 local cover = lws.update(dt, id, budget, 256, 192)
 sky.update(dt, worldX, worldZ, sampleHour)
 air.update(dt, inCave and mapId or nil, worldX, eyeHeight, worldZ, lite)
-lws.volume(emitParticle) -- x, y, depth, size, isRain
+lws.volume(emitParticle) -- x, y, depth, size, isRain, grainKind
 air.volume(emitDust)     -- world x, y, z, radius, opacity
 ```
+
+Use `resolve` once per outdoor simulation step to apply the selector and advance storm transitions. The sixth particle field distinguishes sand (2), leaves (3) and ash (4 or 5). Read `lws.surface` for wetness, reflections and flash strength. Use `lws.show` for sky events, moon phase, lightning and ambience. The host supplies region, encounter and camera context and draws the corresponding effects. Respect the native sky flag when drawing celestial bodies. Register the transient actions from `lws.weatherRows(game, setOption)` in the weather menu. Write the game’s options table before saving changes.
 
 Cache the resulting mesh for both eyes. For the weather volume, map x around a cylinder with angle x/256 × 2π, radius 12 + (1 − depth) × 83 and height (1 − y/192) × 82. Use depth testing with depth writes off. The host owns streak tilt, fog, lightning, terrain sampling, occlusion and camera transforms. Pass a sixth argument to `update` to supply your own wind. Omit it for the built-in gusts. The weather step is capped at 50 ms.
 

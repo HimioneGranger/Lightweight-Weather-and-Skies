@@ -100,7 +100,16 @@ local function directAtmosphereControls(out, game)
   return weatherRow ~= nil, daytimeRow ~= nil
 end
 
-mod.hooks:wrap("ui.options.rows", function(next, game, rows)
+local function weatherRows(next, game, rows,set)
+  local function pipeline()
+   if not set then return require('src.render.Pipelines') end
+   return {setLevel=function(_,level)
+    local key=worldExports().lib.require('WeatherState').LEVEL_IDS[level+1]
+    if not key then return -1 end
+    set('gen3_weather',key)
+    return level
+   end,syncOptions=function()end}
+  end
   local out = next(game, rows)
   if type(out) ~= "table" then return out end
   if not mod.exports.rendererReady() then
@@ -168,8 +177,8 @@ mod.hooks:wrap("ui.options.rows", function(next, game, rows)
         local level
         for i,id in ipairs(state.LEVEL_IDS)do if id=='STORM'then level=i-1;break end end
         if not level then return false end
-        settings:_writeOption('stormMotion','moving')
-        local pipelines=require('src.render.Pipelines')
+        if set then set('stormMotion','moving') else settings:_writeOption('stormMotion','moving') end
+        local pipelines=pipeline()
         if pipelines.setLevel('weather',level)~=level then return false end
         local opts=optionTable(g);if opts then pipelines.syncOptions(opts)end
         state.level=level;state.setWeather('STORM','menu')
@@ -186,15 +195,15 @@ mod.hooks:wrap("ui.options.rows", function(next, game, rows)
       help='Night/outdoors: selects partly-cloudy light snow and a spicy aurora. Return WEATHER to AUTO afterward.',
       value=function()return events.status('aurora_spicy')end,
       step=function(g)
-        if events.status('aurora_spicy')~='TRIGGER'then return false end
+        local status=events.status('aurora_spicy');if status~='TRIGGER' and status~='SPICY ACTIVE' then return false end
         local state=world.lib.require('WeatherState');local level
         for i,id in ipairs(state.LEVEL_IDS)do if id=='PARTLY_SNOW'then level=i-1;break end end
         if not level then return false end
-        local pipelines=require('src.render.Pipelines')
+        local pipelines=pipeline()
         if pipelines.setLevel('weather',level)~=level then return false end
         local opts=optionTable(g);if opts then pipelines.syncOptions(opts)end
         state.level=level;state.setWeather('PARTLY_SNOW','menu')
-        return events.trigger('aurora_spicy')
+        return status=='SPICY ACTIVE' or events.trigger('aurora_spicy')
       end}
     out[#out+1]={id='quest:moon:phase',label='LUNAR CYCLE',
       help='Saved 30 natural in-game days. Manual time presets do not advance it.',
@@ -230,7 +239,7 @@ mod.hooks:wrap("ui.options.rows", function(next, game, rows)
           local clearLevel
           for i,id in ipairs(state.LEVEL_IDS)do if id=='CLEAR' then clearLevel=i-1;break end end
           if not clearLevel then return false end
-          local pipelines=require('src.render.Pipelines')
+          local pipelines=pipeline()
           if pipelines.setLevel('weather',clearLevel)~=clearLevel then return false end
           local opts=optionTable(g)
           if opts then pipelines.syncOptions(opts)end
@@ -245,7 +254,7 @@ mod.hooks:wrap("ui.options.rows", function(next, game, rows)
         id='quest:showcase:'..eventKind,
         label=eventKind=='meteor' and 'METEOR SHOWCASE' or 'AURORA SHOWCASE',
         value=function() return events.status(eventKind) end,
-        step=function() events.trigger(eventKind); return true end,
+        step=function() return events.trigger(eventKind) end,
       })
     end
     table.insert(out,at+3,{
@@ -296,7 +305,11 @@ mod.hooks:wrap("ui.options.rows", function(next, game, rows)
     out[#out+1]=submenu('quest:lite_weather_fx','LITE WEATHER FX',extras)
   end
   return out
-end, 1000)
+end
+mod.hooks:wrap("ui.options.rows",weatherRows,1000)
+mod.exports.weatherRows=function(game,set)
+ return weatherRows(function(_,r)return r end,game,{},set)
+end
 
 
 end

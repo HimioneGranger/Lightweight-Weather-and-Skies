@@ -28,7 +28,14 @@ local function check(game,rtc)
  function mod.save:get(k)return stored[k]end
  function mod.save:set(k,v)stored[k]=v end
  function mod.options:define(schema)
-  for _,v in ipairs(schema)do if v.key=="gen3_daytime" then row=v end end
+  for _,v in ipairs(schema)do
+   if v.key=="gen3_daytime" then row=v end
+   if v.key=="gen3_weather" then
+    assert(#v.choices==20)
+    assert(v.choices[rse and 16 or 18][2]=="SANDSTORM")
+    assert(v.choices[rse and 19 or 16][2]=="BLIZZARD")
+   end
+  end
  end
  function mod.options:get(k)if k=="gen3_daytime" then return value or row.default end end
  function mod.find(id)
@@ -40,6 +47,7 @@ local function check(game,rtc)
  local V={mod=mod,require=function(n)return assert(deps[n],n)end}
  local tod=load("lib/TimeOfDay.lua",V);deps.TimeOfDay=tod
  local function install(file)return load("compat/gen3/"..file..".lua",mod,load,V,shared)end
+ shared.rse=rse;mod.exports.weatherProfile=load("compat/WeatherProfile.lua",mod)
  install("Gen3Tick");install("Gen3Options")
  mod.options:define({})
  install(rse and "RseClock" or "RealTimeClockCompat")

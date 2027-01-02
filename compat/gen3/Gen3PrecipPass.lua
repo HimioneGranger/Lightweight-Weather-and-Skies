@@ -53,6 +53,7 @@ local function applyWeather(rawFrame, id, ownedView)
   weather.windX, weather.windZ = nil, nil
   weather.wxId = id
   for key, value in pairs(descriptors[id] or descriptors.CLEAR) do weather[key] = value end
+  if id=='SANDSTORM' then weather.sandIntensity=.9;weather.rainWind=1.4 end
   if id == 'PARTLY_SNOW' then
     local state = V.require('WeatherState')
     weather.snowIntensity = math.min(.18, math.max(0, state.channel('snow') or 0))
@@ -79,6 +80,7 @@ local function applyWeather(rawFrame, id, ownedView)
     weather.rainSpeed = weather.rainSpeed or .82
     weather.rainWind = weather.rainWind or .65
   end
+  V.mod.exports.weatherProfile.apply(weather)
   rawFrame.weather, rawFrame.wxId = weather, id
   stats.profiles = stats.profiles + 1
   return rawFrame
