@@ -44,7 +44,11 @@ require(
 )
 require("lib/QuestStormBolt.lua", "SPICY_WIDTH_BOOST=2.25", "function Bolt.widthScale")
 require("lib/Audio.lua", "Audio._thunderDuck=2.5", "gain=math.min(.90,gain*2)")
-require("README.md", "PR #57", "Android phone/tablet", "Safari Zone outdoor areas")
+require("README.md", "Rain Puddles", "Puddle Reflections", "G1R API 3", "ATTRIBUTION.md", "previews/lws-sky.svg")
+for game in manifest["games"]:
+    assert game in text("README.md").lower()
+require("ATTRIBUTION.md", "7(b)", "THIRD_PARTY_NOTICES.md")
+require("LICENSE", "Version 3, 29 June 2007")
 import hashlib
 clouds = hashlib.sha256(text('compat/CloudsSource.lua').encode()).hexdigest()
 require('compat/gen3/Gen3CloudAsset.lua', "Asset.SRC_SHA256 = '" + clouds + "'")

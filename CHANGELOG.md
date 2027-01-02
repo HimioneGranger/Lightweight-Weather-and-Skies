@@ -2,6 +2,7 @@
 
 ## 1.6.0 — One mod for seven games
 
+- HeartGold and SoulSilver now support **Rain Puddles** and **Puddle Reflections** on compatible renderers. Both default to on. Puddles build in rain and dry gradually afterward.
 - One API 3 package covers FireRed, LeafGreen, Ruby, Sapphire, Emerald, HeartGold and SoulSilver.
 - Share 20 weather choices and 15 showcase actions across compatible hosts.
 - Keep the existing mod ID and offer a legacy API 2 build for older hosts.

@@ -12,6 +12,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ROOT_FILES = {
+    "LICENSE",
+    "ATTRIBUTION.md",
     "CHANGELOG.md",
     "README.md",
     "SOURCE_PROVENANCE.json",
