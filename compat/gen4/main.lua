@@ -22,6 +22,7 @@ api.newSnowMesh=read("compat/gen4/SnowMesh.lua")
 local events,hooks={},{}
 api.capabilities={events=events,hooks=hooks}
 api.events={}
+local clocks=setmetatable({},{__mode="k"})
 local function reset()
   last,time=nil,0
   pool.reset()
@@ -33,6 +34,9 @@ for _,name in ipairs({"map.entered","map.exited","session.ending","game.ready","
     api.events[name]=0
     mod.events:on(name,function()
       api.events[name]=api.events[name]+1
+      if name=="session.ending" then
+        for save,sky in pairs(clocks) do sky.save();clocks[save]=nil end
+      end
       if name~="world.stepped" and name~="game.ready" then reset() end
     end)
   end
@@ -64,12 +68,13 @@ function api.update(dt,id,budget,width,height,wind)
   return math.min(1,(def.ch.rain or 0)+.6*(def.ch.snow or 0))
 end
 
-function api.newSky()
-  local cfg={time={source="cycle",cycleMinutes=24,grade=true,gradeStrength=1,indoors=0}}
+function api.newSky(options)
+  options=options or {}
+  local cfg={time={source="cycle",cycleMinutes=60,grade=true,gradeStrength=1,indoors=0}}
   local deps={Config={get=function()return cfg end},Interop={dayNight=function()end}}
   local V={mod=mod,require=function(name)return deps[name] end}
   local clock=read("lib/TimeOfDay.lua",V)
-  clock.elapsed=720
+  clock.elapsed=1800
   deps.TimeOfDay=clock
   local sim=read("lib/CelestialSim.lua",V)
   deps.CloudLight=read("compat/CloudLightSource.lua",V)
@@ -104,16 +109,88 @@ function api.newSky()
     c[2]=(.085*night+day*(g-.16*sunset))*(1-.26*cloud)
     c[3]=(.17*night+day*(b-.28*sunset))*(1-.28*cloud)
   end
-  function s.update(dt,x,z,hour)
-    dt=math.max(0,dt or 0)
-    if hour~=nil then clock.elapsed=(hour%24)*60 end
-    clock.update(hour~=nil and 0 or dt)
+  -- One fixed 3600-second dial, independent of the selected day length.
+  local rates={30,60,90,120,180,"real"}
+  local index,age=2,0
+  local function find(value)
+    for i,v in ipairs(rates) do if value==v then return i end end
+  end
+  local function valid(n) return type(n)=="number" and n>=0 and n<math.huge end
+  local function localHour()
+    if options.localHour then return options.localHour() end
+    if os and os.date then
+      local t=os.date("*t")
+      return t.hour+t.min/60+t.sec/3600
+    end
+  end
+  function s.restore(value)
+    if not valid(value) or value>=3600 then return false end
+    clock.elapsed=value
+    return true
+  end
+  function s.sample(dt,hour,pace)
+    if hour==nil and rates[index]=="real" then
+      hour=localHour()
+      -- Hold the last reading during a temporary loss of the host clock.
+      if not valid(hour) or hour>=24 then hour=clock.elapsed/150 end
+    end
+    if hour~=nil then
+      clock.elapsed=(hour%24)*150
+    else
+      local speed=pace or 60/rates[index]
+      assert(valid(speed) and speed>0,"Invalid day speed")
+      clock.elapsed=(clock.elapsed+math.max(0,dt or 0)*speed)%3600
+    end
+    clock.update(0)
+    s.elapsed=clock.elapsed
+    s.seconds=math.floor(clock.elapsed*24+1e-8)%86400
     s.hour,s.phase=clock.hour,clock.tod
     local r,g,b,u,v,w=clock.grade(false)
     s.night=clock.nightWeight or 0
     s.mul[1],s.mul[2],s.mul[3]=r,g,b
     s.add[1],s.add[2],s.add[3]=u,v,w
     s.bodies=sim.sample(s.hour)
+  end
+  function s.pace() return rates[index] end
+  function s.label() return rates[index]=="real" and "Real Time" or rates[index].." min day" end
+  function s.save()
+    if not options.save then return true end
+    local ok,why=options.save({pace=rates[index],elapsed=clock.elapsed})
+    if ok~=false then age=0 end
+    return ok~=false,why
+  end
+  function s.setPace(value)
+    local i=find(value)
+    if not i then return false,"Invalid day length" end
+    local hour
+    if value=="real" then
+      hour=localHour()
+      if not valid(hour) or hour>=24 then return false,"Local hour unavailable" end
+    end
+    index=i
+    s.sample(0,hour)
+    return s.save()
+  end
+  function s.cycle(direction)
+    if direction~=nil and direction~=1 and direction~=-1 then return false,"Invalid direction" end
+    return s.setPace(rates[(index-1+(direction or 1))%#rates+1])
+  end
+  local saved=options.load and options.load()
+  if type(saved)=="table" and find(saved.pace) and s.restore(saved.elapsed) then
+    index=find(saved.pace)
+  end
+  if rates[index]=="real" then
+    local h=localHour()
+    if not valid(h) or h>=24 then index=2;h=nil end
+    s.sample(0,h)
+  else s.sample(0) end
+  function s.update(dt,x,z,hour,pace)
+    dt=math.max(0,dt or 0)
+    s.sample(dt,hour,pace)
+    if options.save and hour==nil and rates[index]~="real" then
+      age=age+dt
+      if age>=60 then age=0;s.save() end
+    end
     deck.update(dt)
     local strength=deck.weatherVisuals().intensity
     local sunset=math.max(0,1-math.abs(math.abs(s.hour-12)-6)/2)
@@ -122,6 +199,7 @@ function api.newSky()
     s.eye[1],s.eye[3]=x,z
     assert(deck.draw(s.eye),"Unable to prepare cloud deck")
   end
+  if options.save then clocks[options.save]=s end
   return s
 end
 return api

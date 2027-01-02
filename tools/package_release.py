@@ -27,6 +27,7 @@ ROOT_FILES = {
     "release-review/RELEASE-1.3.2.md",
     "release-review/RELEASE-1.4.0.md",
     "release-review/RELEASE-1.5.0.md",
+    "release-review/RELEASE-1.5.1.md",
 }
 ROOT_DIRS = ("assets", "bootstrap", "compat", "lib", "media", "docs", "examples")
 ZIP_TIME = (2026, 9, 12, 0, 0, 0)
@@ -87,7 +88,7 @@ def main() -> int:
         "status": "PACKAGE CREATED; EXACT-ARTIFACT AUDIT AND PUBLICATION READBACK REQUIRED",
         "openChecks": [
             "Gen 3 cave air, storms and surface adapter, native-sky and public Renderer API pass source/mock regressions; fresh exact-candidate GPU/stereo/headset and real third-party backend qualification pending",
-            "Winter RC3 requires compatible renderer builds and verified bird, lake and route tests before release",
+            "Winter features depend on compatible renderers. Live bird, lake and route behavior is host-specific.",
             "Gen1/2 source regressions are separate from physical headset testing",
             "sun/moon synchronized shadows require matching host-renderer integration, not just this weather ZIP",
             "dust visibility, slower firefly glow and new snow-only frost still need fresh exact-candidate visual checks",

@@ -4,7 +4,7 @@ This experimental API 3 target is for compatible G1R renderers. The host draws t
 
 ## Build and install
 
-Run `python tools/package_hgss.py --output-dir dist` from the repository. Install **only** the resulting `LWS-HGSS-1.5.0.zip` in an API 3 host with HGSS support. Disable the previous copy first. The Gen 1–3 build has the same mod ID and uses API 2. Never load both into the same session. The mod contains no game, save, host renderer or ROM. Supply your own game through the host.
+Run `python tools/package_hgss.py --output-dir dist` from the repository. Install **only** the resulting `LWS-HGSS-1.5.1.zip` in an API 3 host with HGSS support. Disable the previous copy first. The Gen 1–3 build has the same mod ID and uses API 2. Never load both into the same session. The mod contains no game, save, host renderer or ROM. Supply your own game through the host.
 
 ## Host integration
 
@@ -31,7 +31,15 @@ Call `reset()` on map or session changes if your host lacks those events. Also c
 
 ## One clock for both eyes
 
-The default cycle takes 24 minutes. An explicit decimal sample hour holds the clock at that instant. Use `sky.hour`, `sky.phase` and `sky.night` for lights, shadows, star visibility and the terrain. Apply `sky.mul` and `sky.add` once. `sky.palette` supplies horizon and zenith, `sky.bodies` supplies sun and moon, and `sky.stars` supplies fixed directions. The cloud deck uses `sky.mesh.v`, `sky.mesh.i`, `sky.eye`, `sky.pos`, `sky.motion`, `sky.fog` and `sky.cut`. The host uploads the shared 512 × 512 field and handles stereo projection.
+The default day takes 60 minutes. Bind the World Clock menu to `sky.label()` and `sky.cycle(-1)` or `sky.cycle(1)`. Direct selections use `sky.setPace(30)`, 60, 90, 120, 180 or `"real"`. Changing accelerated speeds preserves the displayed hour. Real Time follows local time. Leaving it resumes from the displayed hour. Pass unscaled frame time to weather and sky once per frame.
+
+Create one sky per live session with `lws.newSky({load=loadClock, save=saveClock, localHour=readLocalHour})`. These callbacks are optional. The host stores a table with `pace` and `elapsed` (seconds on a fixed 3600-second dial). Load returns that table or nil. Save returns false and an error on failure. LWS requests saves on selection, every minute of accelerated play and on supported session end. Call `sky.save()` before teardown on other hosts. Without storage callbacks the settings last for the session. Supply a decimal local hour in [0,24) if the sandbox lacks local date access.
+
+A host already managing its own clock can use `sky.restore(elapsed)`, then `sky.sample(0,hour)` and the optional fifth argument to `sky.update(dt,x,z,hour,paceMultiplier)` with 60 divided by day minutes. Use only one pace controller. Only the day advances at that multiplier.
+
+Use `sky.seconds` (seconds since midnight) or `sky.hour` for Vivid Worlds and any installed Modern Spawns or National Dex provider. Keep system timestamps and the calendar unchanged. Only expose Timed Spawns (Off, Prefer, Strict) through Modern Spawns' native settings when loaded. Camera and sprite options belong to the host. LWS neither installs nor enables optional providers.
+
+An explicit decimal sample hour holds the clock at that instant. Use `sky.hour`, `sky.phase` and `sky.night` for lights, shadows, star visibility and the terrain. Apply `sky.mul` and `sky.add` once. `sky.palette` supplies horizon and zenith, `sky.bodies` supplies sun and moon, and `sky.stars` supplies fixed directions. The cloud deck uses `sky.mesh.v`, `sky.mesh.i`, `sky.eye`, `sky.pos`, `sky.motion`, `sky.fog` and `sky.cut`. The host uploads the shared 512 × 512 field and handles stereo projection.
 
 The API is experimental. Desktop source tests exercise independent sessions and the shared sky clock. Physical headset, controller and frame-rate qualification are pending.
 

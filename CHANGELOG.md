@@ -1,5 +1,12 @@
 # Changelog
 
+## LWS 1.5.1 — HGSS World Clock
+
+- Choose 30, 60, 90, 120 or 180-minute days, or Real Time. The default is 60 minutes.
+- Switch between accelerated speeds without skipping ahead. Weather animation keeps its normal speed.
+- Compatible hosts can save the clock and share it with Vivid Worlds, Modern Spawns and National Dex.
+- Gen 1–3 gameplay is unchanged.
+
 ## 1.5.0 — Winter weather and HGSS support
 
 - Add raised snow, faster blizzard buildup and sneaker tracks for participating Gen 3 and HGSS renderers.

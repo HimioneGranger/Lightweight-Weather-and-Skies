@@ -2,7 +2,20 @@
 
 Watch a storm roll across Kanto, follow it into the next route, then come back after the rain to see the last puddles dry.
 
-**[Download LWS 1.5.0](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/releases/tag/v1.5.0)** · [Installation](#install-and-use) · [Release notes](release-review/RELEASE-1.5.0.md) · [Renderer API](docs/RENDERER_API.md)
+**[Download LWS 1.5.1](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/releases/tag/v1.5.1)** · [Installation](#install-and-use) · [Release notes](release-review/RELEASE-1.5.1.md) · [Renderer API](docs/RENDERER_API.md)
+
+## New in 1.5.1 — HGSS World Clock
+
+- Choose 30, 60, 90, 120 or 180-minute days, or Real Time. The default is 60 minutes.
+- Switch between accelerated speeds without skipping ahead. Weather animation keeps its normal speed.
+- Compatible hosts can save the clock and share it with Vivid Worlds, Modern Spawns and National Dex.
+- Gen 1–3 gameplay is unchanged.
+
+**Optional HGSS mods** — [Modern Spawns](https://github.com/poooooby/g1r_modern_spawns), [National Dex Gen 3](https://github.com/poooooby/national_dex_gen3), [Gen 9 Battle Sprites](https://github.com/poooooby/g9-battle-sprites-gen3) and [Gen 3 HD Sprites / WoobleView](https://github.com/poooooby/gen3-hd-sprites). Install separately. HGSS handles Timed Spawns, battle sprites and camera options. LWS does not install or enable these mods.
+
+See the [clock integration guide](docs/HGSS.md#one-clock-for-both-eyes). The four optional mods were checked in both games on a Windows development host with its own adapter. The public adapter has automated coverage. iPhone builds 395 and 396 offer 60 minutes and Real Time only. Expanded Quest controls remain unverified.
+
+Gen 3 snow on tall and long grass requires a renderer with winter grass support. It uses the same snow depth as 1.5.0.
 
 ## Inside Mt. Moon
 
@@ -46,7 +59,7 @@ These desktop previews start with deep snow in a development renderer. The host 
 
 ## HeartGold and SoulSilver
 
-Choose **LWS-HGSS-1.5.0.zip** for a compatible [HGSS API 3 renderer](docs/HGSS.md). Gen 1–3 uses **Lightweight-Weather-and-Skies-1.5.0.zip** for API 2. Install only one package per host.
+Choose **LWS-HGSS-1.5.1.zip** for a compatible [HGSS API 3 renderer](docs/HGSS.md). Gen 1–3 uses **Lightweight-Weather-and-Skies-1.5.1.zip** for API 2. Install only one package per host.
 
 | HeartGold · Thunder Blizzard | SoulSilver · Thunderstorm |
 | --- | --- |

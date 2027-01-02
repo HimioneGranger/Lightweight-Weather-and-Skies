@@ -26,7 +26,7 @@ with zipfile.ZipFile(archive) as bundle:
         assert bundle.read(name) == path.read_bytes(), 'Source mismatch: '+name
         assert not name.startswith(('tools/', 'tests/', '.git/')), 'Development file included'
     manifest = json.loads(bundle.read('manifest.json'))
-    assert manifest['version'] == '1.5.0'
+    assert manifest['version'] == '1.5.1'
     assert manifest['api'] == 2 and not any(k.startswith('compat/gen4/') for k in expected)
     assert manifest['games'] == ['gen1', 'gen2', 'firered', 'leafgreen', 'emerald']
     assert 'docs/RENDERER_API.md' in expected and 'examples/renderer_api_v1.lua' in expected

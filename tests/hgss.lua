@@ -117,6 +117,41 @@ for _,api in ipairs({a,b})do
   assert(math.abs(s.heightAt(4,6)-.045-(h-.045)*.7)<1e-6)
   s.release()
   local sky=api.newSky()
+  local saved,writes,now=nil,0,20.75
+  local options={localHour=function()return now end,load=function()return saved end,
+    save=function(data)saved=data;writes=writes+1;return true end}
+  local day=api.newSky(options)
+  assert(day.label()=="60 min day" and day.hour==12)
+  assert(day.cycle(-1))
+  for _,minutes in ipairs({30,60,90,120,180}) do
+    assert(day.pace()==minutes)
+    local before=day.seconds
+    day.update(3,0,0)
+    assert(math.abs((day.seconds-before)%86400-4320/minutes)<=1)
+    assert(day.save())
+    local restored=api.newSky(options)
+    assert(restored.pace()==minutes and restored.hour==day.hour)
+    before=day.seconds
+    assert(day.cycle(1))
+    if minutes<180 then assert(day.seconds==before) end
+  end
+  assert(day.label()=="Real Time" and day.hour==now and day.seconds==74700)
+  now=nil
+  day.update(.1,0,0)
+  assert(day.hour==20.75 and day.pace()=="real")
+  now=23.5
+  assert(api.newSky(options).hour==now)
+  day.update(1,0,0,0)
+  assert(day.hour==0)
+  day.update(1,0,0)
+  assert(day.hour==now and day.cycle(1) and day.hour==now)
+  assert(not day.setPace(42) and not day.restore(3600))
+  local n=writes
+  day.update(60,0,0)
+  assert(writes==n+1 and day.seconds==1080)
+  sky.update(3,0,0,nil,2)
+  assert(sky.seconds==43344)
+  assert(api.newSky({load=function()return {pace=90,elapsed=-1} end}).pace()==60)
   local budget={rain=600,snow=640}
   for i,id in ipairs({"RAIN_LIGHT","RAIN_HEAVY","STORM","SNOW_LIGHT","SNOW_LIGHT","BLIZZARD","CLEAR","THUNDERSNOW"})do
     if i~=8 then assert(api.nativeWeather(i)==id)end
@@ -140,12 +175,17 @@ for _,api in ipairs({a,b})do
     assert(math.abs(sky.night-pair[2])<1e-6)
   end
 end
+local final
+local function persist(data) final=data end
+local live=a.newSky({save=persist})
+live.update(1,0,0)
 for _,k in ipairs({"map.entered","map.exited","session.ending"})do
   a.update(.02,"STORM",{rain=32})
   event[k]()
   local r,s=a.counts()
   assert(r==0 and s==0 and select(2,b.counts())==640)
 end
+assert(final.elapsed==1801 and final.pace==60)
 local dust=a.newCaveDust()
 assert(dust.update(.01,"sample",1,2,3,false)>0)
 assert(dust.update(.01,nil,1,2,3,false)==0)
