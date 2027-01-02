@@ -29,6 +29,7 @@ ROOT_FILES = {
     "release-review/RELEASE-1.5.0.md",
     "release-review/RELEASE-1.5.1.md",
     "release-review/RELEASE-1.5.2.md",
+    "release-review/RELEASE-1.6.0.md",
 }
 ROOT_DIRS = ("assets", "bootstrap", "compat", "lib", "media", "docs", "examples")
 ZIP_TIME = (2026, 9, 12, 0, 0, 0)

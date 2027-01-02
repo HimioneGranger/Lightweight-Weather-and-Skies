@@ -1,7 +1,7 @@
 {
   "id": "the_world_weather_quest_lite_private",
   "name": "LWS",
-  "version": "1.6.0-rc.1",
+  "version": "1.6.0",
   "api": 3,
   "entry": "main.lua",
   "profile": "content",
@@ -35,7 +35,7 @@
     "the_world",
     "weather_fx"
   ],
-  "experimental": true,
+  "experimental": false,
   "affects_link": false,
   "permissions": [
     "engine_internals"

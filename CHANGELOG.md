@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.6.0-rc.1 — Unified seven-game preview
+## 1.6.0 — One mod for seven games
 
 - One API 3 package covers FireRed, LeafGreen, Ruby, Sapphire, Emerald, HeartGold and SoulSilver.
 - Share 20 weather choices and 15 showcase actions across compatible hosts.

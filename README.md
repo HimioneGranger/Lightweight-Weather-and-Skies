@@ -10,7 +10,7 @@
 
 [Install and use](#install-and-use) · [Weather gallery](previews/) · [Renderer API](docs/RENDERER_API.md) · [HGSS guide](docs/HGSS.md)
 
-**1.6.0-rc.1 is the unified source preview.** The [1.5.2 release](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/releases/tag/v1.5.2) still has separate downloads for older hosts. If your app bundles LWS, use the matching app update.
+**[Download LWS 1.6.0 — unified ZIP](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/releases/download/v1.6.0/Lightweight-Weather-and-Skies-1.6.0.zip)** · [Release notes](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/releases/tag/v1.6.0)
 
 ## Weather and showcase controls
 
@@ -237,7 +237,7 @@ Expand a preview to play its GIF. The anvil and ground previews were captured fr
 ## Install and use
 
 1. Back up your save and settings. Check that your renderer supports LWS on G1R API 3 (0.4.27 or newer, below 1.0).
-2. If LWS comes with your app, update the app. Otherwise, build the unified ZIP from this checkout with `python tools/package_release.py --output-dir dist` and import `dist/Lightweight-Weather-and-Skies-1.6.0-rc.1.zip` using your host’s mod manager.
+2. If LWS comes with your app, update the app. Otherwise, import the [unified ZIP](https://github.com/HimioneGranger/Lightweight-Weather-and-Skies/releases/download/v1.6.0/Lightweight-Weather-and-Skies-1.6.0.zip) in the mod manager. To build from source, run `python tools/package_release.py --output-dir dist`.
 3. Replace the old copy, enable **LWS** and restart. Keep only one weather provider enabled. The unified build retains the existing mod ID. Hosts that previously bundled a separate HGSS provider must migrate its settings.
 4. Check for one **LWS** entry. If the menu or weather effects are missing, check your renderer version before reinstalling.
 

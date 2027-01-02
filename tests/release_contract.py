@@ -21,7 +21,7 @@ def require(relative: str, *needles: str) -> None:
 
 
 manifest = json.loads(text("manifest.json"))
-assert manifest['version'] == '1.6.0-rc.1' and manifest['api'] == 3
+assert manifest['version'] == '1.6.0' and manifest['api'] == 3
 assert manifest['games'] == ['firered','leafgreen','ruby','sapphire','emerald','heartgold','soulsilver']
 assert not (ROOT/'compat/gen4/manifest.json').exists()
 require('main.lua','compat/gen4/Surface.lua','bootstrap/Regional.lua')
